@@ -7,6 +7,7 @@
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs}
+\usepackage{adjustbox}
 \usepackage{multirow}
 \usepackage{array}
 \usepackage{xcolor}
@@ -222,6 +223,7 @@ In particular, for $D_u = 6$ ($N(\pi_{37}) = 37$, $36$ non-zero digits), factori
 \caption{Complete Paterson--Stockmeyer R1CS efficiency sweep across Eisenstein prime radices $\rho \in \Zomega$ and rational integer radices $r \in \{3..8\}$ (reproduced verbatim from \texttt{algebraic\_lower\_bound.py}).}
 \label{tab:radix_sweep}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
 Radix $\rho \in \Zomega$ & $N(\rho)$ & Units ($6D_u$) & $D_u$ & Max Digit $N$ & Sub-sum Ratio & Leaf R1CS & Win.\ R1CS & R1CS / Unit-Bit \\
@@ -238,6 +240,7 @@ $\pi_{73} = 9+\omega$ & 73 & 72 & 12 & 19 & 0.57780 & 8 & 11 & 1.78284 \\
 Rational $r=7$ (split) & 49 & 48 & 8 & --- & --- & 7 & 10 & 1.79052 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 Table~\ref{tab:radix_sweep} summarizes the exhaustive sweep over Eisenstein prime radices and rational integer radices $r \in \{3, 4, 5, 6, 7, 8\}$. For rational integers $r \in \{3, 4, 6, 8\}$, $r^2 - 1 \in \{8, 15, 35, 63\}$ is not divisible by $6$ and $\Zomega/(r)$ is not a field. Rational $r = 5$ is the unique optimal inert prime ($1.74483$ R1CS/unit-bit), whereas $r = 7$ splits ($D_u = 8$, $1.79052$ R1CS/bit, requiring $464$ R1CS). Crucially, the splitting Eisenstein prime $\pi_{37} = 7 + 3\omega$ ($N(\pi_{37}) = 37$, $D_u = 6$) beats inert $5$ at \textbf{1.74084 R1CS/unit-bit}, which is the unique global minimum across all quadratic-factored $\mu_6$-orbit windows.
@@ -316,6 +319,7 @@ For the upper tower ($j=49, 50$), $\max \Norm(\delta_{49}) = 9 < 37 = \Norm(\pi_
 \caption{Fixed-base $[d]G = Q$ tower comparison and empirical 3,006-scalar coverage audit (edge scalars + random scalars) on \secp{}.}
 \label{tab:fixed_comparison}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Architecture & R1CS ($d\!\neq\!0$) & R1CS (full) & Leaves & Max Step Ratio & Lo-Norm/$n$ & Cap/$n$ & Max Shift (Fails) \\
@@ -326,6 +330,7 @@ High-Margin ($\pi_{37}^{48}\cdot 5^2+\mu_6$) & 452 & 456 & 51 & 0.63498 & 0.0954
 Pigeonhole Lower Bound & 444 & 448 & --- & --- & --- & 1.000 & --- \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 Table~\ref{tab:fixed_comparison} compares our new $451/455$-R1CS record against both the previous pure Radix-5 record ($452/456$ R1CS, $57$ leaves) and our high-margin sibling $\pi_{37}^{48}\cdot 5^2 + \mu_6$ ($452/456$ R1CS, $51$ leaves, boosting coverage ratio $\mathrm{cap}/n$ by $+48\%$ to $15.046\times$). Across $3{,}006$ edge and random scalars, our mixed tower achieves $0/3{,}006$ failures while reducing the maximum scalar-shift index required during decomposition from $116$ down to $40$.
@@ -470,6 +475,7 @@ For \textbf{Batch ECDSA} ($M = 1, 4, 8, 16$ signatures), sharing a single random
 \caption{Native \secp{} ($\Fp$) constraint counts: R1CS (Groth16) and SCS (Plonk KZG) records compared against prior records and official \gnark{} \texttt{v0.16.5} \texttt{std/signature/ecdsa}.}
 \label{tab:native_records}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
 Circuit Architecture (Native \secp{} $\Fp$) & Prev.\ / Base & \textbf{New R1CS} & \textbf{New SCS} & SCS/R1CS & Gain / Reduction \\
@@ -491,6 +497,7 @@ Official \gnark{} ECDSA $M=4$ & --- & 657,845 & 2,369,072 & $3.60\times$ & Emula
 Official \gnark{} ECDSA $M=16$ & --- & 2,434,328 & --- & --- & Emulated baseline \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Zero-Non-Native \secp{} $\leftrightarrow$ \secq{} Nova IVC and Constant-Size Decider}
@@ -624,6 +631,7 @@ Table~\ref{tab:ivc_bench} presents exact wall-clock timings on Apple Silicon \te
 \caption{End-to-end $\secp{} \leftrightarrow \secq{}$ Nova IVC + $O(1)$ BN254 Decider wall-clock benchmarks for $K=16$ and $K=64$ real \secp{} ECDSA signatures (\gnark{} \texttt{v0.16.5}, \texttt{arm64}).}
 \label{tab:ivc_bench}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrrl@{}}
 \toprule
 Metric & $K = 16$ Sigs & $K = 64$ Sigs & Scaling Behavior \\
@@ -643,6 +651,7 @@ Decider Plonk KZG Prove / \textbf{Verify} & 20,115.03\,ms / \textbf{1.57\,ms} & 
 End-to-End Total (IVC + Plonk KZG Decider) & 20,794.48\,ms & 31,155.01\,ms & Universal SRS ($O(1)$) \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Machine-Checked Formal Verification in Lean~4.36.0}
@@ -683,6 +692,7 @@ theorem nova_relaxed_r1cs_folding_homomorphism {m n : Nat}
 \caption{Summary of all 25 machine-checked theorems in \texttt{Lean~4.36.0} (\texttt{artifact/lean4/}, Mathlib-free, 0~\texttt{sorry}, 0~custom axioms). ``Std.'' denotes \texttt{\{propext, Classical.choice, Quot.sound\}}; ``$\emptyset$'' denotes zero axioms.}
 \label{tab:lean_theorems}
 \scriptsize
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lllc@{}}
 \toprule
 Module & Theorem Identifier & Formal Mathematical Guarantee & Axioms \\
@@ -719,6 +729,7 @@ Module & Theorem Identifier & Formal Mathematical Guarantee & Axioms \\
   & \texttt{nova\_k\_step\_ivc\_chain\_soundness} & Arbitrary $K$-step IVC inductive soundness ($K=16,64$) & Std. \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Experimental Evaluation: Real \texttt{gnark v0.16.5} Groth16 and Plonk KZG Benchmarks}
@@ -748,6 +759,7 @@ Table~\ref{tab:plonk_groth16} presents the side-by-side BN254 Groth16 and Plonk 
 \caption{Suite~B: Head-to-head real \texttt{BN254} Groth16 vs.\ Plonk KZG (\texttt{gnark v0.16.5}, \texttt{arm64}, 10~CPU). Note: \texttt{SRS ms} $\approx 0.04\,\mathrm{ms}$ when the KZG test SRS cache is reused at the same power-of-two domain size.}
 \label{tab:plonk_groth16}
 \scriptsize
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}llrrrrrrrr@{}}
 \toprule
 Circuit & Backend & Constr. & Comp.\ (ms) & SRS (ms) & Setup (ms) & \textbf{Prove (ms)} & \textbf{Ver.\ (ms)} & Proof (B) & Mem (MB) \\
@@ -771,6 +783,7 @@ Circuit & Backend & Constr. & Comp.\ (ms) & SRS (ms) & Setup (ms) & \textbf{Prov
 \texttt{official\_gnark\_M4} & Plonk KZG & 2,369,072 SCS & 1,196.96 & 77,963.20 & 21,604.49 & 60,646.08 & 1.86 & 584 & 16,305.9 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[t]
@@ -868,6 +881,7 @@ Table~\ref{tab:groth16_batch} details Suite~A across $M \in \{1, 4, 8, 16\}$ sig
 \caption{Suite~A: Extended \texttt{BN254} Groth16 scaling for Single ($M=1$) and Batch ECDSA ($M=1, 4, 8, 16$) compared against official \gnark{} \texttt{std/signature/ecdsa} (\gnark{} \texttt{v0.16.5}, \texttt{arm64}).}
 \label{tab:groth16_batch}
 \scriptsize
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
 Circuit (Suite~A, Groth16) & BN254 R1CS & Comp.\ (ms) & Setup (ms) & \textbf{Prove (ms)} & Ver.\ (ms) & Proof (B) & Mem (MB) & Prove Gain \\
@@ -890,6 +904,7 @@ Circuit (Suite~A, Groth16) & BN254 R1CS & Comp.\ (ms) & Setup (ms) & \textbf{Pro
 \texttt{official\_gnark\_M16} & 2,434,328 & 5,231.23 & 233,491.84 & 13,229.57 & 2.29 & 196 & 17,681.5 & $1.00\times$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[t]
@@ -969,13 +984,14 @@ Soundness of our entire circuit family rests on four layered algebraic invariant
   \item \emph{Transcript Binding:} Fiat--Shamir challenges~\cite{fiat1986prove} are bound to all witness polynomials and accumulators via \gnark{}'s \texttt{Committer} (in Groth16/Plonk) or MiMC-7 transcripts (in Nova IVC).
 \end{enumerate}
 
-To empirically validate that no under-constrained witness exists in our Go implementations, we execute \textbf{25 targeted negative adversarial tests} spanning all three suites: \textbf{16/16} Groth16 & dual-step IVC attacks (Suite~A), \textbf{4/4} Plonk KZG attacks (Suite~B), and \textbf{5/5} IVC-64 + Decider attacks (including forging the \textbf{37th signature} inside a 64-signature Nova chain). As recorded in Table~\ref{tab:soundness_matrix}, \textbf{100\% (25/25)} of adversarial witnesses and tampered proofs are cleanly rejected.
+To empirically validate that no under-constrained witness exists in our Go implementations, we execute \textbf{25 targeted negative adversarial tests} spanning all three suites: \textbf{16/16} Groth16 \& dual-step IVC attacks (Suite~A), \textbf{4/4} Plonk KZG attacks (Suite~B), and \textbf{5/5} IVC-64 + Decider attacks (including forging the \textbf{37th signature} inside a 64-signature Nova chain). As recorded in Table~\ref{tab:soundness_matrix}, \textbf{100\% (25/25)} of adversarial witnesses and tampered proofs are cleanly rejected.
 
 \begin{table}[t]
 \centering
 \caption{Complete negative adversarial soundness matrix: \textbf{25/25} attacks rejected across Groth16 ($16/16$), Plonk KZG ($4/4$), and 64-signature Nova IVC + Decider ($5/5$).}
 \label{tab:soundness_matrix}
 \scriptsize
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}cllc@{}}
 \toprule
 \# & Suite & Adversarial Perturbation / Forged Witness & Result \\
@@ -994,6 +1010,7 @@ To empirically validate that no under-constrained witness exists in our Go imple
 24--25 & BN254 Decider & Tampered error accumulator \texttt{EAccN[0]+1} in Groth16 Decider \& Plonk KZG Decider & \textbf{REJECTED (2/2)} \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \section{Related Work}

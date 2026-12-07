@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/enessubass/secp256k1-zk-gnark-ivc/actions/workflows/ci.yml/badge.svg)](https://github.com/enessubass/secp256k1-zk-gnark-ivc/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Go](https://img.shields.io/badge/Go-1.27-00ADD8.svg) ![Lean 4](https://img.shields.io/badge/Lean-4.36.0%20(0%20sorry)-purple.svg) ![gnark](https://img.shields.io/badge/gnark-v0.16.5-green.svg)
 
-**Author:** [Enes Subas](https://github.com/enessubass) | **Repository:** `enessubass/secp256k1-zk-gnark-ivc` | **Paper:** [`paper/paper.tex`](paper/paper.tex)
+**Author:** [Enes Subas](https://github.com/enessubass) | **Repository:** `enessubass/secp256k1-zk-gnark-ivc` | **Paper:** [`paper.pdf`](paper/paper.pdf) / [`paper.tex`](paper/paper.tex)
 
 
 This self-contained artifact accompanies the paper **"Near-Lower-Bound Arithmetic Circuits for `secp256k1`: Mixed-Eisenstein Towers, Karatsuba Divisor Compression, Zero-Non-Native Nova IVC, and Lean 4 Formal Soundness"**.
