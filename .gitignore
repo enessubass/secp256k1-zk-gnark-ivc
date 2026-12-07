@@ -1,0 +1,9 @@
+# Build & cache artifacts
+*.test
+*.out
+*.prof
+__pycache__/
+*.pyc
+.DS_Store
+lean4/.lake/
+*.log

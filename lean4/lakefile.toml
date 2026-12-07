@@ -1,0 +1,6 @@
+name = "lean4_yol1"
+version = "0.1.0"
+defaultTargets = ["Lean4Yol1"]
+
+[[lean_lib]]
+name = "Lean4Yol1"
