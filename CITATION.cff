@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software or paper artifact, please cite it as below."
+type: software
+title: "Near-Lower-Bound Arithmetic Circuits for secp256k1: 451-R1CS Fixed-Base, 91.67x Faster Plonk KZG ECDSA, 64-Signature Friendly-Cycle Nova IVC, and 25-Theorem Lean 4 Formalization"
+authors:
+  - family-names: "Subas"
+    given-names: "Enes"
+    alias: "enessubass"
+repository-code: "https://github.com/enessubass/secp256k1-zk-gnark-ivc"
+url: "https://github.com/enessubass/secp256k1-zk-gnark-ivc"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-07"
+keywords:
+  - "secp256k1"
+  - "zk-snarks"
+  - "gnark"
+  - "plonk"
+  - "groth16"
+  - "nova-ivc"
+  - "ecdsa"
+  - "lean4"
+  - "r1cs"

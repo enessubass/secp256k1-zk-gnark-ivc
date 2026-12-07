@@ -1,6 +1,6 @@
 # Artifact: Near-Lower-Bound Arithmetic Circuits for `secp256k1` (gnark v0.16.5 + Nova IVC + Lean 4.36.0)
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Go](https://img.shields.io/badge/Go-1.27-00ADD8.svg) ![Lean 4](https://img.shields.io/badge/Lean-4.36.0%20(0%20sorry)-purple.svg) ![gnark](https://img.shields.io/badge/gnark-v0.16.5-green.svg)
+[![CI](https://github.com/enessubass/secp256k1-zk-gnark-ivc/actions/workflows/ci.yml/badge.svg)](https://github.com/enessubass/secp256k1-zk-gnark-ivc/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Go](https://img.shields.io/badge/Go-1.27-00ADD8.svg) ![Lean 4](https://img.shields.io/badge/Lean-4.36.0%20(0%20sorry)-purple.svg) ![gnark](https://img.shields.io/badge/gnark-v0.16.5-green.svg)
 
 **Author:** [Enes Subas](https://github.com/enessubass) | **Repository:** `enessubass/secp256k1-zk-gnark-ivc` | **Paper:** [`paper/paper.tex`](paper/paper.tex)
 
@@ -89,7 +89,7 @@ If you use this artifact or build upon these results, please cite:
 ```bibtex
 @misc{subas2026secp256k1zk,
   author       = {Enes Subas},
-  title        = {Near-Lower-Bound Arithmetic Circuits for secp256k1: 451-R1CS Fixed-Base, 91.67x Faster Plonk KZG ECDSA, 64-Signature Friendly-Cycle Nova IVC, and 25-Theorem Lean 4 Formalization},
+  title        = {Near-Lower-Bound Arithmetic Circuits for {secp256k1}: 451-{R1CS} Fixed-Base, 91.67x Faster {Plonk KZG ECDSA}, 64-Signature Friendly-Cycle {Nova IVC}, and 25-Theorem {Lean 4} Formalization},
   year         = {2026},
   howpublished = {GitHub Repository and Preprint},
   url          = {https://github.com/enessubass/secp256k1-zk-gnark-ivc}
