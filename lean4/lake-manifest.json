@@ -1,6 +1,6 @@
 {"version": "1.3.0",
  "packagesDir": ".lake/packages",
  "packages": [],
- "name": "lean4_yol1",
+ "name": "secp256k1_zk",
  "lakeDir": ".lake",
  "fixedToolchain": false}
