@@ -1,11 +1,11 @@
 /-
-  Lean4Yol1.lean
+  Secp256k1Zk.lean
 
-  Root module for Yol 1 (ZK-SNARK Teknik Tavani) — Machine-Checked Lean 4 (v4.36.0)
+  Root module for Machine-Checked Lean 4 (v4.36.0)
   Zero-Sorry, Zero-Custom-Axiom Soundness Formalization:
     1. MixedEisensteinTower: Mixed Eisenstein pi_37^47 * 5^3 + mu_6 tower representation,
-       collision-free norm dominance (451-R1CS zero-exception soundness), and unconditional
-       444-R1CS pigeonhole information-theoretic lower bound.
+       collision-free norm dominance (451-R1CS zero-exception soundness), and tight
+       444-R1CS counting lower bound for quadratic-factored mu_6-orbit towers.
     2. KaratsubaDivisorELM: 3-multiplication Karatsuba + shared (x0^3 + b) factoring
        principal-divisor log-derivative equivalence (1,519-R1CS core algebraic identity)
        and 6-R1CS ELM double-and-add algebraic correctness.
@@ -16,7 +16,7 @@
        ZERO custom axioms.
 -/
 
-import Lean4Yol1.MixedEisensteinTower
-import Lean4Yol1.KaratsubaDivisorELM
-import Lean4Yol1.NovaRelaxedR1CS
-import Lean4Yol1.AxiomAudit
+import Secp256k1Zk.MixedEisensteinTower
+import Secp256k1Zk.KaratsubaDivisorELM
+import Secp256k1Zk.NovaRelaxedR1CS
+import Secp256k1Zk.AxiomAudit

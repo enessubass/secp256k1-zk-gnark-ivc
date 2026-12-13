@@ -1,13 +1,13 @@
 /-
-  Lean4Yol1/MixedEisensteinTower.lean
+  Secp256k1Zk/MixedEisensteinTower.lean
 
   Zero-sorry machine-checked formalization of Theorem (a):
     Mixed Eisenstein pi_37^47 * 5^3 + mu_6 Tower Representation,
     Norm Dominance / Zero-Exception Collision-Free Soundness (451-R1CS record),
-    and the Unconditional 444-R1CS Pigeonhole Lower Bound.
+    and the Model-Specific 444-R1CS Pigeonhole Lower Bound.
 -/
 
-namespace Lean4Yol1
+namespace Secp256k1Zk
 
 /-- Eisenstein integer ring Z[omega] with omega^2 + omega + 1 = 0,
     represented as a + b*omega. Norm N(a + b*omega) = a^2 - a*b + b^2. -/
@@ -344,7 +344,7 @@ theorem mixed_tower_global_nowrap_secp256k1 :
     12 * (16 * ((25 : Nat) ^ 3 * (37 : Nat) ^ 45)) < secp256k1N := by
   decide
 
-/-! ### 3. Exact 451-R1CS Cost & Unconditional 444-R1CS Pigeonhole Lower Bound -/
+/-! ### 3. Exact 451-R1CS Cost & Model-Specific 444-R1CS Pigeonhole Lower Bound -/
 
 /-- Exact R1CS cost of the 51-leaf Mixed pi_37^47 * 5^3 + mu_6 fixed-base circuit:
     3 * 5 (radix-5) + 47 * 6 (pi_37) + 1 * 3 (mu_6 top) + 49 * 3 (chords) + 4 (final add) = 451.
@@ -453,7 +453,7 @@ theorem secp256k1_pigeonhole_threshold :
   decide
 
 set_option exponentiation.threshold 512 in
-/-- THEOREM (a) — Unconditional 444-R1CS Pigeonhole Lower Bound:
+/-- THEOREM (a) — Model-Specific 444-R1CS Pigeonhole Lower Bound:
     For ANY mu_6-orbit quadratic-factored fixed-base tower covering the secp256k1
     scalar group (totalStates leaves >= secp256k1N), the total amortized weight satisfies
     totalWeight leaves >= 446, so the exact R1CS count (totalWeight - 2, accounting for
@@ -476,4 +476,4 @@ theorem pigeonhole_r1cs_lower_bound_444
       omega
   omega
 
-end Lean4Yol1
+end Secp256k1Zk

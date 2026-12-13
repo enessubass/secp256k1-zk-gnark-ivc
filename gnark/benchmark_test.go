@@ -1,4 +1,4 @@
-package yol1_zk_plonk_lean4_ivc64
+package secp256k1zk
 
 import (
 	"bytes"
@@ -515,7 +515,7 @@ type IVCChainBenchRow struct {
 	AllStepsVerified      bool            `json:"all_steps_verified"`
 }
 
-type Yol1GoReport struct {
+type BenchmarkReport struct {
 	GnarkVersion         string             `json:"gnark_version"`
 	GoVersion            string             `json:"go_version"`
 	Arch                 string             `json:"arch"`
@@ -686,7 +686,7 @@ func makeOfficialECDSAWork(t *testing.T, M int) (*OfficialEmulatedBatchECDSACirc
 		if err != nil {
 			t.Fatalf("keygen: %v", err)
 		}
-		msg := []byte(fmt.Sprintf("yol1-official-plonk-vs-groth16-%d", m))
+		msg := []byte(fmt.Sprintf("secp256k1zk-official-plonk-vs-groth16-%d", m))
 		sigBin, err := priv.Sign(msg, nil)
 		if err != nil {
 			t.Fatalf("sign: %v", err)
@@ -1075,10 +1075,10 @@ func buildDeciderAssignment(acc ivcFinalAccumulator) *NovaIVCDeciderCircuit {
 }
 
 // =============================================================================
-// MASTER TEST: Runs Deliverables 1 & 2 end-to-end and writes ../go_yol1_out.json
+// MASTER TEST: Runs Deliverables 1 & 2 end-to-end and writes ../benchmark_out.json
 // =============================================================================
 
-func TestYol1FullPlonkGroth16AndIVC64Suite(t *testing.T) {
+func TestFullPlonkGroth16AndIVC64Suite(t *testing.T) {
 	InitHat1Tables()
 	bw6 := ecc.BW6_761.ScalarField()
 	gGrump := affinePt{X: GrumpkinCfg.GX, Y: GrumpkinCfg.GY}
@@ -1128,7 +1128,7 @@ func TestYol1FullPlonkGroth16AndIVC64Suite(t *testing.T) {
 	// PART 2: Real BN254 Groth16 vs Plonk (KZG) Apples-to-Apples Benchmarks
 	// =========================================================================
 	fmt.Println("==============================================================================================================================")
-	fmt.Println("YOL 1 DELIVERABLE 1 — REAL GNARK v0.16.5 BN254 PLONK (KZG) vs GROTH16 WALL-CLOCK BENCHMARKS")
+	fmt.Println("BENCHMARK SUITE 1 — GNARK v0.16.5 BN254 PLONK (KZG) vs GROTH16 WALL-CLOCK BENCHMARKS")
 	fmt.Println("==============================================================================================================================")
 
 	var grothRows []BackendBenchRow
@@ -1248,7 +1248,7 @@ func TestYol1FullPlonkGroth16AndIVC64Suite(t *testing.T) {
 	// PART 4: Real K = 16 & K = 64 Signature secp256k1 <-> secq256k1 Nova IVC + Decider
 	// =========================================================================
 	fmt.Println("==============================================================================================================================")
-	fmt.Println("YOL 1 DELIVERABLE 2 — REAL K=16 & K=64 SIGNATURE secp256k1 <-> secq256k1 NOVA IVC CHAIN + DECIDER BENCHMARKS")
+	fmt.Println("BENCHMARK SUITE 2 — K=16 & K=64 SIGNATURE secp256k1 <-> secq256k1 NOVA IVC CHAIN + DECIDER")
 	fmt.Println("==============================================================================================================================")
 
 	csF1R1CS, err := frontend.Compile(bw6, r1cs.NewBuilder, &Secp256k1ECDSAIVCPrimaryStepCircuit{})
@@ -1275,7 +1275,7 @@ func TestYol1FullPlonkGroth16AndIVC64Suite(t *testing.T) {
 	// Generate 64 real cryptographic secp256k1 ECDSA signatures!
 	all64Sigs := make([]ecdsaTestTuple, 64)
 	for i := 0; i < 64; i++ {
-		all64Sigs[i] = makeRealSecp256k1ECDSATuple(t, fmt.Sprintf("yol1-nova-ivc64-real-secp256k1-sig-%02d", i+1))
+		all64Sigs[i] = makeRealSecp256k1ECDSATuple(t, fmt.Sprintf("secp256k1zk-nova-ivc64-real-secp256k1-sig-%02d", i+1))
 	}
 
 	var ivcBenchRows []IVCChainBenchRow
@@ -1374,9 +1374,9 @@ func TestYol1FullPlonkGroth16AndIVC64Suite(t *testing.T) {
 	fmt.Println("[PASS] All IVC-64 (step-37 corruption) & Decider (Groth16 + Plonk) soundness tests PASSED 100%!")
 
 	// =========================================================================
-	// Export Complete Telemetry JSON to ../go_yol1_out.json
+	// Export Complete Telemetry JSON to ../benchmark_out.json
 	// =========================================================================
-	report := Yol1GoReport{
+	report := BenchmarkReport{
 		GnarkVersion:         "v0.16.5",
 		GoVersion:            runtime.Version(),
 		Arch:                 runtime.GOARCH,
@@ -1393,8 +1393,8 @@ func TestYol1FullPlonkGroth16AndIVC64Suite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal report: %v", err)
 	}
-	if err := os.WriteFile("../go_yol1_out.json", outBytes, 0o644); err != nil {
-		t.Fatalf("write ../go_yol1_out.json: %v", err)
+	if err := os.WriteFile("../benchmark_out.json", outBytes, 0o644); err != nil {
+		t.Fatalf("write ../benchmark_out.json: %v", err)
 	}
-	fmt.Println("[PASS] Wrote ../go_yol1_out.json successfully!")
+	fmt.Println("[PASS] Wrote ../benchmark_out.json successfully!")
 }

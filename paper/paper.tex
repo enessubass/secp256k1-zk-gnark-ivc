@@ -8,21 +8,14 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs}
 \usepackage{adjustbox}
-\usepackage{multirow}
 \usepackage{array}
 \usepackage{xcolor}
-\usepackage{graphicx}
 \usepackage{enumitem}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
 \usepackage{listings}
 \usepackage{tikz}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!70!black]{hyperref}
 
-% Theorem environments
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
@@ -32,15 +25,11 @@
 \newtheorem{definition}[theorem]{Definition}
 \newtheorem{remark}[theorem]{Remark}
 
-% Custom colors for publication plots
 \definecolor{oursBlue}{RGB}{27,108,168}
-\definecolor{oursTeal}{RGB}{0,150,136}
-\definecolor{baseRed}{RGB}{198,40,40}
-\definecolor{baseOrange}{RGB}{230,115,0}
+\definecolor{oursTeal}{RGB}{0,130,118}
 \definecolor{accentPurple}{RGB}{106,27,154}
 \definecolor{lightBg}{RGB}{246,248,250}
 
-% Listings style for Lean 4 / Go snippets
 \lstset{
   basicstyle=\ttfamily\footnotesize,
   backgroundcolor=\color{lightBg},
@@ -55,29 +44,18 @@
   xrightmargin=4pt
 }
 
-% Macros
 \newcommand{\Fp}{\mathbb{F}_p}
 \newcommand{\Fn}{\mathbb{F}_n}
 \newcommand{\Fq}{\mathbb{F}_q}
-\newcommand{\Fr}{\mathbb{F}_r}
 \newcommand{\Zomega}{\mathbb{Z}[\omega]}
 \newcommand{\secp}{\texttt{secp256k1}}
 \newcommand{\secq}{\texttt{secq256k1}}
 \newcommand{\gnark}{\texttt{gnark}}
-\newcommand{\RoneCS}{\mathrm{R1CS}}
-\newcommand{\SCS}{\mathrm{SCS}}
 \newcommand{\Norm}{N}
 
-\title{\bfseries Near-Lower-Bound Arithmetic Circuits for \texttt{secp256k1}:\\
-Mixed-Eisenstein Towers, Karatsuba Divisor Compression,\\
-Zero-Non-Native Nova IVC, and Lean~4 Formal Soundness}
+\title{\bfseries Mixed-Eisenstein Fixed-Base Towers and Karatsuba Principal-Divisor Compression for Native \texttt{secp256k1} Arithmetic Circuits}
 
-% Anonymous submission by default. For camera-ready / IACR ePrint, replace with:
-% \author{First Author \and Second Author \\ Institution Name \\ \texttt{email@institution.edu}}
-\author{Enes Subas\\
-\small Independent Cryptography Researcher\\
-\small\texttt{enessubass@gmail.com}\\
-\small\url{https://github.com/enessubass/secp256k1-zk-gnark-ivc}}
+\author{Enes Subas\\\small \texttt{enessubass@gmail.com}\\\small \url{https://github.com/enessubass/secp256k1-zk-gnark-ivc}}
 \date{}
 
 \begin{document}
@@ -85,159 +63,90 @@ Zero-Non-Native Nova IVC, and Lean~4 Formal Soundness}
 \maketitle
 
 \begin{abstract}
-Verifying elliptic-curve arithmetic and ECDSA signatures over \secp{} ($E_7(\Fp): y^2 = x^3 + 7$) inside zero-knowledge succinct non-interactive arguments of knowledge (zk-SNARKs) remains a central bottleneck across Bitcoin bridges, Ethereum rollups, and privacy-preserving identity protocols. Because \secp{} is not pairing-friendly, standard pairing-based circuits emulate its 256-bit base and scalar fields via multi-limb non-native arithmetic, incurring $183{,}544$ R1CS constraints ($687{,}271$ Plonk SCS gates) per single signature in the official \texttt{consensys/gnark v0.16.5} library and $2{,}434{,}328$ R1CS constraints for a batch of $M=16$ signatures.
+Verifying \secp{} elliptic-curve scalar multiplications and ECDSA signatures inside zero-knowledge proof systems over pairing-friendly fields requires costly multi-limb non-native arithmetic (e.g., $183{,}544$ R1CS constraints per signature in \texttt{consensys/gnark v0.16.5} over BN254). Native-field arithmetic over \secp{}'s base field $\Fp$---usable directly in amicable curve-cycle folding schemes (\secp{} $\leftrightarrow$ \secq{}) and transparent polynomial IOPs such as Spartan---avoids non-native emulation, yet minimizing native R1CS and Plonk SCS gate counts remains an active algebraic engineering problem.
 
-We advance the algebraic, systems, recursive, and formal-verification frontiers of native \secp{} arithmetic across five tightly integrated contributions:
-(1)~\emph{Fixed-Base Lower Bound and Mixed-Eisenstein Record:} We derive an exact pigeonhole lower bound of $444$ R1CS constraints ($1 \le d < n$) within the class of $\mu_6$-orbit quadratic-factored fixed-base towers and introduce the mixed Eisenstein architecture $\pi_{37}^{47}\cdot 5^3 + \mu_6$ ($51$ leaves, $\pi_{37} = 7 + 3\omega$), establishing new records of \textbf{451 R1CS} ($1 \le d < n$; $1{,}199$ SCS) and \textbf{455 R1CS} ($0 \le d < n$; $1{,}207$ SCS)---within $7$ R1CS ($+1.58\%$) of this model-exact wall---while tightening lower-tower norm dominance by $4.5\times$ ($0.0645$ vs.\ $0.2911$) with $0/3{,}006$ scalar failures.
-(2)~\emph{Karatsuba Principal-Divisor Compression and Compiler Fusion:} Combining 3-multiplication Karatsuba cross-terms, shared $(x_0^3+b)$ factoring, and single-row \texttt{BlueprintGenericR1C} fusion with a constant-wire normalization fix (\texttt{normalizeR1CLE}) for \gnark{} \texttt{v0.16.5}, we compress per-window logarithmic-derivative verification from $10$ to $6$ R1CS, setting new native \secp{} records for variable-base $[k]P = Q$ (\textbf{1,519} core / \textbf{1,877} full public 256-bit / \textbf{1,981} Zero-Committer ELM R1CS; $3{,}943$ / $5{,}082$ / $5{,}173$ SCS) and single ECDSA (\textbf{2,852} core / \textbf{3,888} full public 256-bit R1CS; $9{,}040$ / $11{,}089$ SCS---breaking the $<2{,}000$ Zero-Committer and $<4{,}000$ public ECDSA barriers, $47.21\times$ and $64.36\times$ smaller than official \gnark{}).
-(3)~\emph{End-to-End Real \texttt{BN254} Groth16 and Plonk KZG Benchmarks:} Under an algebraically isomorphic $j=0$ Grumpkin topology on identical Apple Silicon \texttt{arm64} hardware (\gnark{} \texttt{v0.16.5}), our single public ECDSA circuit achieves \textbf{37.99$\times$} faster Groth16 proving ($1.34\,\mathrm{s} \to 35.18\,\mathrm{ms}$) and \textbf{91.67$\times$} faster Plonk KZG proving ($20.11\,\mathrm{s} \to 219.35\,\mathrm{ms}$) with \textbf{103.26$\times$} less memory ($5.43\,\mathrm{GB} \to 52.6\,\mathrm{MB}$) and \textbf{60.76$\times$} fewer BN254 SCS gates; batch $M=4$ Plonk runs \textbf{65.53$\times$} faster, and batch $M=16$ Groth16 proves \textbf{17.89$\times$} faster ($13.23\,\mathrm{s} \to 0.74\,\mathrm{s}$) using $14.1\times$ less memory ($17.68\,\mathrm{GB} \to 1.25\,\mathrm{GB}$).
-(4)~\emph{Zero-Non-Native $\secp{} \leftrightarrow \secq{}$ Nova IVC with $O(1)$ Decider:} Over the amicable cycle $\secp{} \leftrightarrow \secq{}$, we fold $K=16$ and $K=64$ real ECDSA signatures with zero non-native field arithmetic inside the cycle ($F_1$: $7{,}776$ R1CS / $18{,}785$ SCS; $F_2$: $3{,}828$ R1CS / $7{,}621$ SCS) at constant \textbf{34.24\,ms/signature} folding cost, finishing with a $K$-independent $O(1)$ BN254 Decider ($600{,}738$ R1CS / $2{,}090{,}555$ SCS) for \textbf{5.41\,s} end-to-end 64-signature Groth16 proving and \textbf{2.00\,ms} verification ($1.52\,\mathrm{ms}$ in Plonk KZG).
-(5)~\emph{Machine-Checked Lean~4 Formalization and Adversarial Audit:} We mechanize \textbf{25 theorems} in standalone Mathlib-free \texttt{Lean~4.36.0} with \textbf{0~\texttt{sorry}} and \textbf{0~custom axioms} covering tower collision-freedom, the $444$-R1CS lower bound, bidirectional Karatsuba divisor equivalence, and arbitrary $K$-step Nova folding soundness, backed by \textbf{25/25} rejected negative adversarial attacks across Groth16 ($16/16$), Plonk KZG ($4/4$), and IVC-64 ($5/5$, including 37th forged signature rejection).
+This paper makes three focused contributions backed by a standalone Go (\gnark{} \texttt{v0.16.5}) implementation and a Mathlib-free Lean~4 formalization:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Mixed-Eisenstein Fixed-Base Towers:} Within the class of Paterson--Stockmeyer quadratic-factored $\mu_6$-orbit fixed-base towers, we prove that the splitting Eisenstein prime $\pi_{37} = 7 + 3\omega$ ($\Norm(\pi_{37}) = 37$, $6$ orbits) achieves the unique minimum constraint density ($1.74084$ R1CS per unit-bit, improving on inert $5$ at $1.74483$) and derive a model-specific counting lower bound of $444$ R1CS ($1 \le d < n$; $448$ R1CS for $0 \le d < n$). Using a 51-leaf mixed tower $\pi_{37}^{47}\cdot 5^3 + \mu_6$, we achieve $451$ R1CS ($1{,}199$ SCS) for $1 \le d < n$ and $455$ R1CS ($1{,}207$ SCS) for $0 \le d < n$, and prove zero-exception internal chord collision-freedom via a $\Zomega$ norm-dominance invariant ($\max \Norm(S_{48})/n = 0.06449 < 1$).
+  \item \emph{Karatsuba Principal-Divisor Compression:} Building on Eagen's principal-divisor verification framework (ePrint 2022/596), we combine a 3-multiplication Karatsuba identity with shared $(x_0^3 + b)$ factoring and single-row \texttt{BlueprintGenericR1C} fusion in \gnark{} to reduce per-window logarithmic-derivative verification from $10$ to $6$ R1CS. Combined with 6-R1CS guarded Extended-Line-Method (ELM) double-and-add and 6D Minkowski--Eisenstein scalar decomposition, this yields native \secp{} circuits of $1{,}519$ core / $1{,}877$ public 256-bit / $1{,}981$ uncommitted-ELM R1CS for variable-base $[k]P = Q$ (versus ${\approx}\,3{,}011$ R1CS in \texttt{spartan-ecdsa}) and $2{,}852$ core / $3{,}888$ public 256-bit R1CS ($11{,}089$ SCS) for full standard ECDSA (versus ${\approx}\,14{,}533$ R1CS in standard \texttt{spartan-ecdsa}).
+  \item \emph{Apples-to-Apples BN254 Evaluation and Lean~4 Mechanization:} To compare authentic \secp{} ECDSA verification on BN254 on identical ground, we fold $K \in \{16, 64\}$ real \secp{} ECDSA signatures over the amicable cycle $\secp{} \leftrightarrow \secq{}$ ($F_1 = 7{,}776$ R1CS, $F_2 = 3{,}828$ R1CS, zero non-native arithmetic inside the cycle) into an $O(1)$ BN254 Decider ($600{,}738$ R1CS / $2{,}090{,}555$ SCS). While emulated \gnark{} remains smaller for $K=1$ ($183{,}544$ R1CS), the cycle-plus-Decider architecture breaks even at $K = 4$ ($600{,}738$ vs.\ $657{,}845$ R1CS) and proves $K=64$ genuine \secp{} signatures onto BN254 in $5.41\,\mathrm{s}$ total ($2.00\,\mathrm{ms}$ Groth16 verification, $196\,\mathrm{B}$ proof). All core algebraic identities---norm dominance, the $444$-R1CS template bound, bidirectional $6 \leftrightarrow 10$ R1CS divisor equivalence, ELM-6, and $K$-step Relaxed-R1CS folding---are machine-checked in 25 standalone \texttt{Lean~4.36.0} theorems with $0$~\texttt{sorry}.
+\end{enumerate}
 \end{abstract}
 
-\noindent\textbf{Keywords:} zk-SNARKs, \texttt{secp256k1}, ECDSA, R1CS, PLONK, KZG, Eisenstein integers, principal divisors, Nova IVC, amicable curve cycles, \texttt{gnark}, Lean~4 formal verification.
+\noindent\textbf{Keywords:} \texttt{secp256k1}, \texttt{secq256k1}, zk-SNARKs, R1CS, PLONK, Eisenstein integers, principal divisors, Nova IVC, \texttt{gnark}, Lean~4.
 
 \section{Introduction}
 \label{sec:intro}
 
-Elliptic-curve digital signatures (ECDSA)~\cite{johnson2001ecdsa} over the Koblitz curve \secp{}~\cite{certicom2010sec2} underpin the vast majority of transaction authorization in Bitcoin, Ethereum, and Layer-2 cross-chain bridges. Proving knowledge of valid \secp{} ECDSA signatures or secret-key ownership ($Q = [d]G$) in zero knowledge enables trustless light-client bridges, succinct multisignature compression, anonymous credential wallets, and state-transition rollups. Yet \secp{} suffers from a fundamental structural obstacle: its embedding degree is cryptographically large, meaning it is \emph{not} pairing-friendly. Consequently, pairing-based zk-SNARKs such as Groth16~\cite{groth2016size} and PLONK with KZG commitments~\cite{gabizon2019plonk,kate2010constant} instantiate their proof arithmetic over pairing-friendly scalar fields (e.g., BN254~\cite{barreto2005pairing} $\Fr$), forcing standard libraries such as \texttt{consensys/gnark}~\cite{botrel2023gnark}, \texttt{xJsnark}~\cite{kosba2018xjsnark}, and \texttt{CirC}~\cite{ozdemir2022circ} to simulate $\Fp$ and $\Fn$ via multi-limb non-native arithmetic. In official \gnark{} \texttt{v0.16.5}, verifying a single emulated \secp{} ECDSA signature requires $183{,}544$ R1CS constraints ($687{,}271$ Plonk SCS gates), while a batch of $M=16$ signatures explodes to $2{,}434{,}328$ R1CS constraints and $17.68\,\mathrm{GB}$ of peak prover allocation.
+Zero-knowledge verification of elliptic-curve scalar multiplication and ECDSA signatures~\cite{johnson2001ecdsa} over \secp{} ($E_7(\Fp): y^2 = x^3 + 7$)~\cite{certicom2010sec2} is a recurring primitive in cross-chain light clients, anonymous credential schemes, and legacy-signature proofs of possession~\cite{eprint2022_1079,eprint2025_538}. Because \secp{} is not pairing-friendly, proving \secp{} arithmetic directly inside pairing-based SNARKs such as Groth16~\cite{groth2016size} or PLONK with KZG commitments~\cite{gabizon2019plonk,kate2010constant} over BN254~\cite{barreto2005pairing} requires multi-limb non-native field emulation. In Circom, \texttt{circom-ecdsa}~\cite{0xparc2022circomecdsa} requires roughly $1.5 \times 10^6$ R1CS constraints per signature; in official \texttt{consensys/gnark v0.16.5}~\cite{botrel2023gnark}, emulated BN254 ECDSA requires $183{,}544$ R1CS ($687{,}271$ Plonk SCS) for $M=1$ signature, $657{,}845$ R1CS for $M=4$, and $2{,}434{,}328$ R1CS for $M=16$.
 
-Two complementary paradigms overcome this non-native arithmetic tax:
-\begin{enumerate}[leftmargin=*,nosep]
-  \item \emph{Algebraic Native-Field Circuit Synthesis:} Exploiting the $j$-invariant~$0$ automorphism $\mu_6 \subset \Zomega$ of \secp{}~\cite{gallant2001glv}, Paterson--Stockmeyer polynomial factoring~\cite{paterson1973number}, Eagen's principal-divisor verification~\cite{eagen2022divisors}, and 6-dimensional Minkowski--Eisenstein lattice reduction~\cite{lenstra1982factoring} reduces native $\Fp$ scalar multiplication and ECDSA verification by nearly two orders of magnitude.
-  \item \emph{Amicable Curve-Cycle Folding (Nova IVC):} Pairing \secp{} ($E_7(\Fp)$, order $n$) with its prime-order amicable twin \secq{} ($E_7(\Fn)$, order $p$)~\cite{silverman2011amicable} enables Incrementally Verifiable Computation (IVC) via Nova Relaxed-R1CS folding~\cite{kothapalli2022nova} with \emph{zero non-native field arithmetic} at every recursive step. Only a single, $K$-independent $O(1)$ final compression step (the \emph{Decider}) translates the final folded accumulator onto a pairing-friendly curve such as BN254 for millisecond on-chain verification.
-\end{enumerate}
+A complementary line of work eliminates non-native arithmetic by instantiating the constraint system natively over \secp{}'s base field $\Fp$ (using transparent IOPs over the amicable cycle twin \secq{}~\cite{silverman2011amicable}, or recursive folding via Nova~\cite{kothapalli2022nova}). In particular, \texttt{spartan-ecdsa}~\cite{personae2023spartan} executes right-field R1CS arithmetic over \secq{}, bringing variable-base scalar multiplication (\texttt{Secp256k1Mul}) to ${\approx}\,3{,}011$ R1CS, precomputed efficient ECDSA (\texttt{eff-ecdsa}) to ${\approx}\,3{,}039$ R1CS, and full standard ECDSA verification to ${\approx}\,14{,}533$ R1CS. Separately, Eagen~\cite{eagen2022divisors} showed that witnessing principal divisors via logarithmic-derivative evaluations reduces multi-scalar multiplication constraints substantially compared to step-by-step affine double-and-add chains.
 
-Despite impressive progress in each direction separately, prior work leaves four critical gaps: (i) no tight information-theoretic lower bound was known for $\mu_6$-orbit fixed-base towers, nor was it known whether integer Radix-5 ($452/456$ R1CS) could be beaten by splitting Eisenstein primes; (ii) variable-base principal-divisor circuits still suffered $10$ R1CS/window logarithmic-derivative overhead, keeping Zero-Committer circuits above $2{,}000$ R1CS and public 256-bit ECDSA above $4{,}000$ R1CS; (iii) end-to-end wall-clock measurements comparing both Groth16 \emph{and} Plonk KZG plus large-scale ($K=64$) \secp{} $\leftrightarrow$ \secq{} Nova IVC with an explicit BN254 Decider in a unified production compiler (\gnark{} \texttt{v0.16.5}) were missing; and (iv) algebraic circuit optimizations and folding invariants lacked machine-checked formal proofs in a modern proof assistant.
+In this paper, we tighten both fixed-base and variable-base native \secp{} arithmetic circuits using two algebraic techniques---splitting-prime mixed-Eisenstein radix towers in $\Zomega$ and 3-multiplication Karatsuba compression of Eagen's principal-divisor equations---and evaluate them end-to-end inside a \secp{} $\leftrightarrow$ \secq{} Nova IVC pipeline with an $O(1)$ BN254 Decider.
 
-\subsection{Summary of Contributions}
-\label{sec:contributions}
+\paragraph{Paper Organization.}
+Section~\ref{sec:prelims} reviews the \secp{} $\leftrightarrow$ \secq{} cycle, zero-free coordinate invariants, and $\Zomega$ $\mu_6$-orbits. Section~\ref{sec:fixedbase} analyzes Eisenstein radices, proves the model-specific $444$-R1CS bound, and constructs the $451$-R1CS $\pi_{37}^{47}\cdot 5^3 + \mu_6$ tower with a collision-freedom proof. Section~\ref{sec:varbase} proves the $6$-R1CS Karatsuba principal-divisor equivalence, details \gnark{} R1CS fusion, and compares native constraint counts directly against \texttt{spartan-ecdsa} and emulated baselines. Section~\ref{sec:ivc} presents the apples-to-apples BN254 Nova IVC + Decider evaluation for $K \in \{16, 64\}$ real signatures. Section~\ref{sec:lean4} summarizes the standalone \texttt{Lean~4.36.0} formalization and negative soundness tests, and Section~\ref{sec:limitations} states explicit scope boundaries and limitations.
 
-This paper closes all four gaps with an end-to-end, fully reproducible software and formal-verification stack:
-
-\begin{itemize}[leftmargin=*]
-  \item \textbf{Model-Exact $444$-R1CS Lower Bound and Mixed-Eisenstein Fixed-Base Record ($451/455$ R1CS):} We exhaustively characterize integer radices $r \in \{3..8\}$ and Eisenstein prime radices $\rho \in \Zomega$ under Paterson--Stockmeyer $\mu_6$-cubic factoring (Section~\ref{sec:fixedbase}). We prove that splitting prime $\pi_{37} = 7 + 3\omega$ ($N(\pi_{37}) = 37$, $D_u = 6$ orbits) achieves the global optimum of $1.74084$ R1CS/unit-bit, strictly outperforming inert $5$ ($1.74483$). We establish a model-exact pigeonhole lower bound of \textbf{444 R1CS} ($1 \le d < n$) for $\mu_6$-orbit quadratic-factored towers and construct the 51-leaf mixed tower $\pi_{37}^{47}\cdot 5^3 + \mu_6$, achieving \textbf{451 R1CS} ($1 \le d < n$; $1{,}199$ SCS) and \textbf{455 R1CS} ($0 \le d < n$; $1{,}207$ SCS)---within $7$ R1CS ($+1.58\%$) of the bound---while tightening lower-tower norm dominance by $4.5\times$ ($0.06449$ vs.\ $0.29107$) with $0/3{,}006$ scalar coverage failures.
-
-  \item \textbf{Karatsuba Principal-Divisor Compression and \gnark{} Compiler Fusion ($1{,}519$ Var-Base / $2{,}852$--$3{,}888$ ECDSA R1CS):} We compress per-window principal-divisor logarithmic-derivative constraints from $10$ to $6$ R1CS via 3-multiplication Karatsuba cross-terms~\cite{karatsuba1962multiplication}, shared $(x_0^3+b)$ factoring, and single-row \texttt{BlueprintGenericR1C} (\texttt{mulEq}) fusion (Section~\ref{sec:varbase}). We identify and resolve a subtle \gnark{} \texttt{v0.16.5} compiler bug where \texttt{ToCanonicalVariable} assigns \texttt{VID = math.MaxUint32} to constant terms, breaking \texttt{groth16.Setup}; our \texttt{normalizeR1CLE} pass maps constants cleanly to the \texttt{ONE} wire (\texttt{VID = 0}). This yields new native \secp{} records: \textbf{1,519} core / \textbf{1,877} public 256-bit / \textbf{1,981} Zero-Committer ELM R1CS for variable-base $[k]P = Q$ (breaking $<2{,}000$), and \textbf{2,852} core / \textbf{3,888} public 256-bit R1CS for single ECDSA (breaking $<4{,}000$, $47.21\times$ and $64.36\times$ below official \gnark{}), plus amortized batch ECDSA at $3{,}438$ marginal R1CS/signature ($58{,}792$ R1CS for $M=16$, $41.41\times$ reduction).
-
-  \item \textbf{Real \texttt{gnark v0.16.5} Groth16 and Plonk KZG Wall-Clock Benchmarks ($M=1,4,8,16$):} On identical Apple Silicon \texttt{arm64} (10-CPU) hardware (Section~\ref{sec:eval}), our single public ECDSA circuit achieves \textbf{37.99$\times$} faster Groth16 proving ($1{,}336.47\,\mathrm{ms} \to 35.18\,\mathrm{ms}$; $24.34\times$ in the extended $M=1..16$ suite) and \textbf{91.67$\times$} faster Plonk KZG proving ($20.11\,\mathrm{s} \to 219.35\,\mathrm{ms}$), with \textbf{103.26$\times$} lower Plonk peak memory ($5.43\,\mathrm{GB} \to 52.6\,\mathrm{MB}$) and \textbf{60.76$\times$} fewer BN254 SCS gates ($687{,}271 \to 11{,}312$; $61.98\times$ in native \secp{}: $11{,}089$ SCS). For $M=4$ batches, Plonk KZG proves \textbf{65.53$\times$} faster ($60.65\,\mathrm{s} \to 925.44\,\mathrm{ms}$) with $25.87\times$ less memory; for $M=16$ batches, Groth16 proves \textbf{17.89$\times$} faster ($13.23\,\mathrm{s} \to 0.74\,\mathrm{s}$) with $53.95\times$ faster setup and $14.1\times$ less memory ($17.68\,\mathrm{GB} \to 1.25\,\mathrm{GB}$).
-
-  \item \textbf{Zero-Non-Native $\secp{} \leftrightarrow \secq{}$ Nova IVC for $K=16, 64$ Real Signatures + $O(1)$ Decider:} We implement and execute full dual-curve Nova IVC folding over $\secp{}(\Fp)$ and $\secq{}(\Fn)$ with real ECDSA signatures (Section~\ref{sec:ivc}). Both lightweight step circuits ($F_1=4{,}083$, $F_2=3{,}636$ R1CS) and full ECDSA-in-cycle step circuits ($F_1=7{,}776$ R1CS / $18{,}785$ SCS; $F_2=3{,}828$ R1CS / $7{,}621$ SCS) run with \emph{zero non-native arithmetic}. Folding time scales strictly linearly at \textbf{34.24\,ms/signature} ($K=64$; $35.07\,\mathrm{ms/sig}$ at $K=16$) and full $F_1+F_2$ solver time at \textbf{6.79\,ms/signature}. A $K$-independent $O(1)$ BN254 Decider ($600{,}738$ R1CS / $2{,}090{,}555$ SCS) compresses 64 signatures into a single $196\,\mathrm{B}$ Groth16 proof in \textbf{5.41\,s} total (\textbf{2.00\,ms} Verify) or a $584\,\mathrm{B}$ Plonk KZG proof (\textbf{1.52\,ms} Verify).
-
-  \item \textbf{Standalone Lean~4.36.0 Formalization (25 Theorems, 0~\texttt{sorry}) and 25/25 Adversarial Soundness Audit:} We mechanize all three core mathematical pillars in Mathlib-free \texttt{Lean~4.36.0} ($\approx 2\,\mathrm{s}$ build, Section~\ref{sec:lean4}) and audit every theorem via \texttt{\#print axioms} confirming $0$~\texttt{sorry} and $0$ custom axioms. Complementing formal proofs, our automated negative test suite rejects \textbf{25/25} concrete attacks across Groth16 ($16/16$), Plonk KZG ($4/4$), and IVC-64 ($5/5$, including corrupting the 37th signature in a 64-signature chain, Section~\ref{sec:soundness}).
-\end{itemize}
-
-\subsection{Scope Clarity and Zero-Illusion Benchmarking Methodology}
-\label{sec:methodology}
-
-To prevent any ambiguity between constraint-level metrics and pairing-based wall-clock numbers, we adopt an explicit \emph{Zero-Illusion Methodology}:
-\begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Native \secp{} / \secq{} Constraint Counts and Solver Verification:} All \secp{} R1CS and SCS constraint counts (e.g., $451$, $1{,}519$, $2{,}852$, $3{,}888$, $58{,}792$ R1CS; $1{,}199$, $3{,}943$, $9{,}040$, $11{,}089$, $49{,}913$ SCS) and all $\secp{} \leftrightarrow \secq{}$ Nova IVC step circuits are compiled and solved directly over \texttt{ecc.SECP256K1.BaseField()} ($\Fp$) and \texttt{ecc.SECP256K1.ScalarField()} ($\Fn$) using genuine \secp{} ECDSA signatures. These circuits deploy natively in cycle-based folding schemes (Nova~\cite{kothapalli2022nova}, HyperNova~\cite{kothapalli2023hypernova}) and IPA/Spartan~\cite{bowe2019halo,setty2020spartan} without pairing-field emulation.
-  \item \textbf{Real \texttt{BN254} Groth16 and Plonk KZG Wall-Clock Benchmarks (Grumpkin $j=0$ Isomorphism):} Because \gnark{}'s \texttt{groth16} and \texttt{plonk} engines generate pairing-based cryptographic proofs over pairing-friendly curves (\texttt{BN254}, \texttt{BLS12\_381}, \texttt{BW6\_761}), we benchmark real \texttt{Setup}/\texttt{Prove}/\texttt{Verify} latency and RAM on \texttt{BN254} using the official $j=0$ cycle twin \textbf{Grumpkin} ($E_{-17}(\mathbb{F}_{r_{\mathrm{BN254}}})$)~\cite{aztec2020grumpkin}. Grumpkin shares the exact same $j=0$ $\mu_6$-automorphism structure and zero-free ordinate/abscissa invariants as \secp{}, yielding identical core R1CS topologies ($451$, $1{,}519$, $2{,}852$ R1CS) and slightly \emph{larger} public range-check costs ($4{,}101$ vs.\ $3{,}888$ R1CS) because \secp{}'s order $n-1$ has 127 leading ones. Thus, the BN254 Grumpkin wall-clock timings provide an honest, conservative apples-to-apples comparison against official \gnark{} \texttt{std/signature/ecdsa} on the same BN254 backend.
-  \item \textbf{Genuine Emulated \secp{} Verification in the BN254 Decider:} Crucially, our Nova IVC Decider (\texttt{NovaIVCDeciderCircuit}, Section~\ref{sec:ivc}) operates directly on \texttt{BN254} with genuine emulated \texttt{Secp256k1Fp}, \texttt{Secp256k1Fr}, and \texttt{sw\_emulated} \secp{} Pedersen commitment openings, proving authentic \secp{} ECDSA chains end-to-end onto BN254 in $O(1)$ final circuit size ($600{,}738$ R1CS / $2{,}090{,}555$ SCS).
-\end{enumerate}
-
-\section{Preliminaries and Algebraic Foundations}
+\section{Preliminaries}
 \label{sec:prelims}
-
-\subsection{The \secp{} $\leftrightarrow$ \secq{} Amicable 2-Cycle and Zero-Free Certificates}
-\label{sec:curves}
 
 Let $p = 2^{256} - 2^{32} - 977$ and let
 \[
 n = \texttt{0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141}.
 \]
-The Koblitz curve $\secp{}$ is $E_7(\Fp): y^2 = x^3 + 7$ with prime group order $|E_7(\Fp)| = n$ and standard generator $G$. Its amicable twin~\cite{silverman2011amicable} is $\secq{} = E_7(\Fn): y^2 = x^3 + 7$, which has prime group order $|E_7(\Fn)| = p$ and generator $G_q = (1, \texttt{0x0c7c9704...c278c0})$. Together, $(\secp{}, \secq{})$ forms a prime-order 2-cycle: the scalar field of each curve equals the base field of the other.
+The curve $\secp{} = E_7(\Fp): y^2 = x^3 + 7$ has prime order $n$ and generator $G$. Its amicable twin~\cite{silverman2011amicable} is $\secq{} = E_7(\Fn): y^2 = x^3 + 7$, which has prime order $p$: the base field of each curve equals the scalar field of the other.
 
-\begin{lemma}[Zero-Free Ordinate and Abscissa Certificates]
+\begin{lemma}[Zero-Free Coordinate Certificates]
 \label{lem:zerofree}
-For an elliptic curve $E_b(\Fq): y^2 = x^3 + b$ over a prime field $\Fq$ with $q \equiv 1 \pmod 6$:
-\begin{enumerate}[leftmargin=*,nosep]
-  \item $E_b(\Fq)$ contains no point with $y = 0$ if and only if $(-b)^{(q-1)/3} \not\equiv 1 \pmod q$ (i.e., $-b$ is a cubic non-residue in $\Fq$).
-  \item $E_b(\Fq)$ contains no point with $x = 0$ if and only if $b^{(q-1)/2} \equiv -1 \pmod q$ (i.e., $b$ is a quadratic non-residue in $\Fq$).
-\end{enumerate}
-Both conditions hold simultaneously for \secp{} ($b=7, q=p$), \secq{} ($b=7, q=n$), and Grumpkin ($b=-17, q=r_{\mathrm{BN254}}$).
+For $E_b(\Fq): y^2 = x^3 + b$ over a prime field $\Fq$ with $q \equiv 1 \pmod 6$:
+(1) $E_b(\Fq)$ has no point with $y = 0$ iff $(-b)^{(q-1)/3} \not\equiv 1 \pmod q$;
+(2) $E_b(\Fq)$ has no point with $x = 0$ iff $b^{(q-1)/2} \equiv -1 \pmod q$.
+Both conditions hold simultaneously for \secp{} ($b=7, q=p$) and \secq{} ($b=7, q=n$).
 \end{lemma}
 
 \begin{proof}
-A point $(x,0) \in E_b(\Fq)$ satisfies $x^3 = -b$, which has a root in $\Fq^\times$ iff $(-b)^{(q-1)/3} \equiv 1 \pmod q$ since $3 \mid (q-1)$. A point $(0,y) \in E_b(\Fq)$ satisfies $y^2 = b$, which has a root iff $b^{(q-1)/2} \equiv 1 \pmod q$. Direct modular exponentiation confirms both non-residuosity conditions for $(p,7)$, $(n,7)$, and $(r_{\mathrm{BN254}}, -17)$.
+A point $(x,0)$ satisfies $x^3 = -b$, solvable iff $-b$ is a cubic residue in $\Fq^\times$; a point $(0,y)$ satisfies $y^2 = b$, solvable iff $b$ is a quadratic residue. Direct modular exponentiation confirms both non-residuosity conditions for $(p,7)$ and $(n,7)$.
 \end{proof}
 
-Lemma~\ref{lem:zerofree} eliminates all $2$-torsion points and $x=0$ degeneracies: in affine arithmetic, every non-identity point has $x \neq 0$ and $y \neq 0$, guaranteeing that guarded affine chord addition ($4$ R1CS) and 6-R1CS guarded Extended-Line-Method (ELM) double-and-add $2A + S = (A+S)+A$ never encounter zero-ordinate doubling singularities.
-
-\subsection{Eisenstein Integers $\Zomega$ and the $\mu_6$ Automorphism Group}
-\label{sec:eisenstein}
-
-Let $\omega = e^{2\pi i/3}$ satisfy $\omega^2 + \omega + 1 = 0$, and let $\Zomega = \{a + b\omega : a, b \in \mathbb{Z}\}$ be the Euclidean domain of Eisenstein integers with multiplicative norm
+Because $p \equiv 1 \pmod 3$, a primitive cube root of unity $\beta \in \Fp^\times$ ($\beta^2 + \beta + 1 = 0$) induces the GLV endomorphism~\cite{gallant2001glv} $\phi(x,y) = (\beta x, y)$ corresponding to scalar multiplication by $\lambda \in \Fn$ ($\lambda^2 + \lambda + 1 \equiv 0 \pmod n$). Let $\omega = e^{2\pi i/3}$ and $\Zomega = \{a + b\omega : a, b \in \mathbb{Z}\}$ with norm
 \begin{equation}
 \label{eq:norm}
-\Norm(a + b\omega) = a^2 - ab + b^2 = \tfrac{1}{4}\bigl((2a-b)^2 + 3b^2\bigr) \ge 0.
+\Norm(a + b\omega) = a^2 - ab + b^2 = \tfrac{1}{4}\bigl((2a - b)^2 + 3b^2\bigr) \ge 0.
 \end{equation}
-Because $q \equiv 1 \pmod 3$, there exists a primitive cube root of unity $\beta \in \Fq^\times$ ($\beta^2 + \beta + 1 = 0$) inducing the Gallant--Lambert--Vanstone (GLV) endomorphism~\cite{gallant2001glv} $\phi(x,y) = (\beta x, y)$ on $E_b(\Fq)$, which acts as scalar multiplication by $\lambda \in \Fn$ satisfying $\lambda^2 + \lambda + 1 \equiv 0 \pmod n$. Together with point negation $-(x,y) = (x,-y)$, the unit group $\mu_6 = \{\pm 1, \pm \omega, \pm \omega^2\} \subset \Zomega^\times$ acts on $E_b(\Fq)$ via $(\beta^r x, \pm y)$ for $r \in \{0,1,2\}$. Crucially, the cubic invariant $u = x^3 \in \Fq$ is constant across every 6-element $\mu_6$-orbit:
-\[
-(\beta^r x)^3 = \beta^{3r} x^3 = x^3 = u, \qquad (\pm y)^2 = y^2 = u + b.
-\]
-Hence checking membership of an affine point $(x,y)$ in a union of $D_u$ disjoint $\mu_6$-orbits ($6D_u$ distinct curve points) reduces to verifying the curve equation ($x^2, u = x^2\cdot x, y^2 = u + b$, costing $3$ R1CS) plus a single degree-$D_u$ monic vanishing polynomial $P(u) = \prod_{m=0}^{D_u-1}(u - u_m) = 0$.
+The unit group $\mu_6 = \{\pm 1, \pm \omega, \pm \omega^2\} \subset \Zomega^\times$ acts on $E_7(\Fp)$ via $(\beta^r x, \pm y)$ ($r \in \{0,1,2\}$). Across any 6-element $\mu_6$-orbit, the cubic invariant $u = x^3$ is constant: $(\beta^r x)^3 = x^3 = u$ and $(\pm y)^2 = u + 7$. Thus verifying membership of $(x,y)$ in a union of $D_u$ disjoint $\mu_6$-orbits ($6D_u$ curve points) reduces to checking the curve equation ($3$ R1CS: $x^2, u = x^2 x, y^2 = u + 7$) plus a degree-$D_u$ monic vanishing check $P(u) = \prod_{m=0}^{D_u - 1}(u - u_m) = 0$.
 
-\subsection{Constraint Systems: R1CS, Plonk SCS, and Relaxed R1CS}
-\label{sec:cs}
-
-An \textbf{R1CS} instance over a field $\mathbb{F}$ consists of matrices $A, B, C \in \mathbb{F}^{m \times \ell}$ and public input $x$; a witness $W$ satisfies R1CS if $Z = (1, x, W)^\top$ obeys $(AZ)\circ(BZ) = CZ$, where $\circ$ denotes the Hadamard product. Groth16~\cite{groth2016size} proves R1CS satisfaction with constant-size proofs ($164$--$196\,\mathrm{B}$ on BN254 depending on Pedersen commitment gadgets). A \textbf{Sparse Constraint System (SCS)} in \gnark{} encodes PLONKish arithmetic gates~\cite{gabizon2019plonk} of the form $q_L a + q_R b + q_O c + q_M a b + q_C = 0$; compiling a dense R1CS constraint with multi-term linear combinations into fan-in-2 SCS gates expands gate count by an empirical factor of $2.60\times$--$3.74\times$, which we measure directly for every circuit in Section~\ref{sec:eval}.
-
-In \textbf{Nova}~\cite{kothapalli2022nova}, R1CS is generalized to \textbf{Relaxed R1CS}:
-\begin{equation}
-\label{eq:relaxed_r1cs}
-(AZ) \circ (BZ) = u \cdot (CZ) + E,
-\end{equation}
-where $u \in \mathbb{F}$ is a relaxation scalar and $E \in \mathbb{F}^m$ is a slack/error vector. Given two satisfied instances $(Z_1, u_1, E_1)$ and $(Z_2, u_2, E_2)$ and a Fiat--Shamir challenge $r \in \mathbb{F}$, defining the cross-term vector
+\paragraph{Constraint Systems.}
+An R1CS instance over $\mathbb{F}$ enforces $(AZ)\circ(BZ) = CZ$ for witness vector $Z = (1, x, W)^\top$. A \gnark{} Sparse Constraint System (SCS) encodes fan-in-2 PLONKish gates $q_L a + q_R b + q_O c + q_M ab + q_C = 0$. Nova~\cite{kothapalli2022nova} relaxes R1CS to $(AZ)\circ(BZ) = u(CZ) + E$; folding two instances $(Z_1, u_1, E_1)$ and $(Z_2, u_2, E_2)$ with challenge $r \in \mathbb{F}$ and cross-term
 \begin{equation}
 \label{eq:crossterm}
 T = (AZ_1)\circ(BZ_2) + (AZ_2)\circ(BZ_1) - u_1(CZ_2) - u_2(CZ_1)
 \end{equation}
-yields a folded witness $Z = Z_1 + r Z_2$, $u = u_1 + r u_2$, and $E = E_1 + r T + r^2 E_2$ that satisfies~\eqref{eq:relaxed_r1cs}. When folding a running accumulator $(Z_1, u_1, E_1)$ with a fresh strict step instance ($u_2 = 1, E_2 = 0$), the $r^2 E_2$ term vanishes and $E_{\mathrm{next}} = E_1 + r T$.
+produces $Z = Z_1 + r Z_2$, $u = u_1 + r u_2$, $E = E_1 + r T + r^2 E_2$. When folding a strict step ($u_2 = 1, E_2 = 0$), the $r^2 E_2$ term vanishes.
 
-\section{Algebraic Lower Bounds and the 451-R1CS Mixed-Eisenstein Tower}
+\section{Mixed-Eisenstein Fixed-Base Towers ($\pi_{37}^{47}\cdot 5^3 + \mu_6$)}
 \label{sec:fixedbase}
 
-We first address fixed-base scalar multiplication $Q = [d]G$ for a secret scalar $d \in [1, n-1]$ (or $d \in [0, n-1]$), the foundational primitive for proof of key ownership, Pedersen commitments, and Schnorr/ECDSA signing.
+Consider fixed-base scalar multiplication $Q = [d]G$ for a secret scalar $d \in [1, n-1]$ (or $[0, n-1]$) decomposed in an Eisenstein radix tower $d \equiv \sum_{j=0}^{L-1} \delta_j B_j \pmod n$, where each non-zero digit $\delta_j$ ranges over a complete set of non-zero residue representatives modulo a prime $\rho \in \Zomega$ ($6D_u = \Norm(\rho) - 1$ non-zero digits).
 
-\subsection{Paterson--Stockmeyer $\mu_6$-Cubic Orbit Evaluation}
+\subsection{Paterson--Stockmeyer $\mu_6$-Orbit Efficiency and Model-Specific Bound}
 \label{sec:ps_bound}
 
-Consider a base-$\rho$ Eisenstein digit expansion $d \equiv \sum_{j=0}^{L-1} \delta_j \rho^j \pmod n$ with non-zero digits $\delta_j$ ranging over a complete set of non-zero residue representatives modulo $\rho \in \Zomega$ (so $6 D_u = N(\rho) - 1$, where $D_u = (N(\rho)-1)/6$ is the number of $\mu_6$-orbits). At each leaf $j$, verifying that the witnessed point $P_j = [\delta_j \rho^j]G$ belongs to the valid leaf set requires:
-\begin{itemize}[leftmargin=*,nosep]
-  \item $3$ R1CS constraints for on-curve cubic invariant extraction ($x_2 = x^2$, $u = x_2 x$, $y^2 = u + b$), and
-  \item $C_{\mathrm{add}}(D_u)$ additional R1CS multiplications to enforce $P(u) = \prod_{m=0}^{D_u-1}(u - u_m) = 0$.
-\end{itemize}
-
-\begin{theorem}[Paterson--Stockmeyer $\mu_6$-Cubic Polynomial Cost]
-\label{thm:ps_cost}
-Using factored block evaluation over $k$ blocks of degree $\lceil D_u / k \rceil$ (Paterson--Stockmeyer~\cite{paterson1973number} specialized to vanishing root checks), verifying a generic monic degree-$D_u$ polynomial $P(u) = 0$ requires
-\begin{equation}
-\label{eq:ps_cost}
-C_{\mathrm{add}}(D_u) = \min_{1 \le k \le D_u} \left( (k - 1) + \max\!\left(1,\; \left\lceil \frac{D_u}{k} \right\rceil - 1\right) \right),
-\qquad C_{\mathrm{add}}(1) = 0,\quad C_{\mathrm{add}}(2) = 1.
-\end{equation}
-In particular, for $D_u = 6$ ($N(\pi_{37}) = 37$, $36$ non-zero digits), factoring $P(u) = Q_1(u) Q_2(u) Q_3(u) = 0$ into three monic quadratics requires only $C_{\mathrm{add}}(6) = 3$ multiplications: compute $u_2 = u^2$, $t = Q_1(u) \cdot Q_2(u)$ (linear in $1, u, u_2$), and enforce $t \cdot Q_3(u) = 0$. Including $3$ curve constraints and $3$ collision-free affine chord additions per step gives $6 + 3 = 9$ R1CS per $\pi_{37}$ window.
-\end{theorem}
-\begin{proof}
-For $D_u = 1$, $P(u) = u - u_0 = 0$ is purely linear ($0$ R1CS multiplications). For $D_u = 2$, $P(u) = (u - u_0)(u - u_1) = 0$ is enforced directly by one R1CS row ($1$ multiplication). For any $D_u \ge 2$ and any block count $1 \le k \le D_u$, partition the $D_u$ roots $\{u_0,\dots,u_{D_u-1}\}$ into $k$ disjoint subsets of size at most $d = \lceil D_u/k \rceil$ and let $Q_1(u), \dots, Q_k(u)$ be the corresponding monic factors, so $P(u) = \prod_{i=1}^k Q_i(u)$. Precomputing the baby-step power basis $\{u^2, u^3, \dots, u^d\}$ requires $d - 1$ R1CS multiplications (or $1$ if $d = 1$ is folded into the first product), after which every factor $Q_i(u)$ is a pure $\Fq$-linear combination of $\{1, u, u^2, \dots, u^d\}$ costing $0$ R1CS constraints. Multiplying the $k$ factors sequentially via $t_1 = Q_1(u)$, $t_i = t_{i-1} Q_i(u)$ ($i = 2,\dots,k-1$), and enforcing $t_{k-1} \cdot Q_k(u) = 0$ requires exactly $k - 1$ R1CS multiplications. Minimizing $(k - 1) + \max(1, \lceil D_u/k \rceil - 1)$ over $1 \le k \le D_u$ yields~\eqref{eq:ps_cost}. Setting $D_u = 6, k = 3$ gives $d = 2$, hence $1$ multiplication for $u_2 = u^2$ plus $2$ multiplications for $t = Q_1(u)Q_2(u)$ and $t\cdot Q_3(u) = 0$, totaling $3$ multiplications; adding $3$ on-curve constraints ($x^2, u = x^2 x, y^2 = u+b$) and $3$ collision-free affine chord additions gives $9$ R1CS per window.
-\end{proof}
+Factoring $P(u) = \prod_{m=0}^{D_u-1}(u - u_m) = 0$ into quadratic factors in $u$ via Paterson--Stockmeyer evaluation~\cite{paterson1973number} computes $u_2 = u^2$ once and multiplies $m = \lceil D_u / 2 \rceil$ quadratic factors (linear in $1, u, u_2$), costing $C_{\mathrm{add}}(2m) = m$ R1CS multiplications (with $C_{\mathrm{add}}(1) = 0$). Adding $3$ curve constraints and $3$ unchecked affine chord additions per leaf gives $m + 6$ R1CS per window covering up to $12m$ non-zero digits.
 
 \begin{table}[t]
 \centering
-\caption{Complete Paterson--Stockmeyer R1CS efficiency sweep across Eisenstein prime radices $\rho \in \Zomega$ and rational integer radices $r \in \{3..8\}$ (reproduced verbatim from \texttt{algebraic\_lower\_bound.py}).}
+\caption{R1CS efficiency sweep across Eisenstein prime radices $\rho \in \Zomega$ and rational integer radices under quadratic-factored $\mu_6$-orbit leaves.}
 \label{tab:radix_sweep}
 \small
 \begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Radix $\rho \in \Zomega$ & $N(\rho)$ & Units ($6D_u$) & $D_u$ & Max Digit $N$ & Sub-sum Ratio & Leaf R1CS & Win.\ R1CS & R1CS / Unit-Bit \\
+Radix $\rho \in \Zomega$ & $\Norm(\rho)$ & Units ($6D_u$) & $D_u$ & Max Digit $\Norm$ & Sub-sum Ratio & Leaf R1CS & Win.\ R1CS & R1CS / Unit-Bit \\
 \midrule
 $\pi_7 = 3+\omega$ & 7 & 6 & 1 & 1 & 0.60763 & 3 & 6 & 2.32112 \\
 $\pi_{13} = 4+\omega$ & 13 & 12 & 2 & 3 & 0.66475 & 4 & 7 & 1.95260 \\
 $\pi_{19} = 5+2\omega$ & 19 & 18 & 3 & 4 & 0.59543 & 5 & 8 & 1.91850 \\
-\textbf{Inert $5$} & \textbf{25} & \textbf{24} & \textbf{4} & \textbf{7} & \textbf{0.66144} & \textbf{5} & \textbf{8} & \textbf{1.74483} \\
+Inert $5$ & 25 & 24 & 4 & 7 & 0.66144 & 5 & 8 & 1.74483 \\
 $\pi_{31} = 6+\omega$ & 31 & 30 & 5 & 7 & 0.57922 & 6 & 9 & 1.83416 \\
 \textbf{Split $\pi_{37} = 7+3\omega$} & \textbf{37} & \textbf{36} & \textbf{6} & \textbf{9} & \textbf{0.59023} & \textbf{6} & \textbf{9} & \textbf{1.74084 (min)} \\
 $\pi_{43} = 7+\omega$ & 43 & 42 & 7 & 12 & 0.62333 & 7 & 10 & 1.85449 \\
@@ -249,11 +158,11 @@ Rational $r=7$ (split) & 49 & 48 & 8 & --- & --- & 7 & 10 & 1.79052 \\
 \end{adjustbox}
 \end{table}
 
-Table~\ref{tab:radix_sweep} summarizes the exhaustive sweep over Eisenstein prime radices and rational integer radices $r \in \{3, 4, 5, 6, 7, 8\}$. For rational integers $r \in \{3, 4, 6, 8\}$, $r^2 - 1 \in \{8, 15, 35, 63\}$ is not divisible by $6$ and $\Zomega/(r)$ is not a field. Rational $r = 5$ is the unique optimal inert prime ($1.74483$ R1CS/unit-bit), whereas $r = 7$ splits ($D_u = 8$, $1.79052$ R1CS/bit, requiring $464$ R1CS). Crucially, the splitting Eisenstein prime $\pi_{37} = 7 + 3\omega$ ($N(\pi_{37}) = 37$, $D_u = 6$) beats inert $5$ at \textbf{1.74084 R1CS/unit-bit}, which is the unique global minimum across all quadratic-factored $\mu_6$-orbit windows.
+Table~\ref{tab:radix_sweep} compares integer and Eisenstein primes. For rational $r \in \{3,4,6,8\}$, $r^2 - 1$ is not divisible by $6$ and $\Zomega/(r)$ is not a field. Among primes, splitting $\pi_{37} = 7 + 3\omega$ ($\Norm(\pi_{37}) = 37$, $D_u = 6$) reaches $1.74084$ R1CS/unit-bit, slightly beating inert $5$ ($1.74483$).
 
-\begin{lemma}[Global Leaf Efficiency Optimality at $m=3$ ($D_u = 6$)]
+\begin{lemma}[Quadratic-Factored Leaf Optimality at $m=3$]
 \label{lem:m3_opt}
-For quadratic-factored $\mu_6$-orbit leaves with $m \ge 1$ quadratic factors (covering at most $12m$ non-zero digits at window cost $m+6$ R1CS: $3$ curve + $m$ quadratic multiplications + $3$ chord additions), the unit-capacity per constraint $(12m)^{1/(m+6)}$ is maximized uniquely at $m = 3$ ($D_u = 6$, $36$ digits, $9$ R1CS/window), i.e.,
+For quadratic-factored $\mu_6$-orbit leaves with $m \ge 1$ quadratic factors (covering at most $12m$ non-zero digits at window cost $m+6$ R1CS), the capacity per constraint $(12m)^{1/(m+6)}$ is uniquely maximized at $m = 3$ ($D_u = 6$, $36$ digits, $9$ R1CS/window):
 \begin{equation}
 \label{eq:m3_ineq}
 \forall m \ge 1,\qquad (12m)^9 \le 36^{m+6}.
@@ -261,61 +170,43 @@ For quadratic-factored $\mu_6$-orbit leaves with $m \ge 1$ quadratic factors (co
 \end{lemma}
 
 \begin{proof}
-We verify $m \in \{1, 2, 3, 4, 5\}$ directly by integer arithmetic: for $m=1$, $12^9 < 36^7$; for $m=2$, $24^9 < 36^8$; equality holds at $m=3$; for $m=4$, $48^9 < 36^{10}$. For $m \ge 4$, advancing $m \mapsto m+1$ multiplies the left-hand side by $((m+1)/m)^9 \le (5/4)^9 < 7.46 < 36$, whereas the right-hand side multiplies by $36$. This exact inequality is machine-checked in \texttt{Lean4Yol1.leaf\_efficiency\_optimal\_at\_m3}.
+Direct integer evaluation verifies $m \in \{1,2,3,4\}$ (with equality uniquely at $m=3$: $36^9 = 36^9$). For $m \ge 4$, incrementing $m \mapsto m+1$ scales the left-hand side by $((m+1)/m)^9 \le (5/4)^9 < 7.46 < 36$, while the right-hand side scales by $36$. Machine-checked in \texttt{Secp256k1Zk.leaf\_efficiency\_optimal\_at\_m3}.
 \end{proof}
 
-\begin{theorem}[Model-Exact $444$-R1CS Pigeonhole Lower Bound for $\mu_6$-Orbit Quadratic Towers]
+\begin{theorem}[Model-Specific Counting Bound for Quadratic-Factored $\mu_6$-Orbit Towers]
 \label{thm:pigeonhole}
-Within the class of $\mu_6$-orbit quadratic-factored fixed-base towers covering all $n-1$ non-zero scalars of \secp{} ($n > 2^{255.999}$) using $L \ge 2$ collision-free affine-summed leaves (each leaf costing $3$ curve constraints plus $m_j$ quadratic factor multiplications, joined by $L-2$ unchecked $3$-R1CS chord additions and one final $4$-R1CS guarded addition), the total constraint count satisfies
+Within the class of quadratic-factored $\mu_6$-orbit fixed-base towers whose leaves are merged via $3$-R1CS unchecked affine chords and a $4$-R1CS guarded final sum, any tower covering all $n-1$ non-zero scalars of \secp{} requires
 \begin{equation}
 \label{eq:lb444}
-C_{\mathrm{total}} \ge \mathbf{444\text{ R1CS}} \quad (1 \le d < n), \qquad
-C_{\mathrm{total}} \ge \mathbf{448\text{ R1CS}} \quad (0 \le d < n).
+C_{\mathrm{total}} \ge 444\text{ R1CS} \quad (1 \le d < n), \qquad
+C_{\mathrm{total}} \ge 448\text{ R1CS} \quad (0 \le d < n).
 \end{equation}
 \end{theorem}
 
 \begin{proof}
-Let the $L$ leaves have quadratic-factor counts $m_1, \dots, m_L \ge 0$ (where $m_j = 0$ corresponds to a single $\mu_6$-orbit leaf of $S_j = 6$ digits costing $3$ R1CS, and $m_j \ge 1$ corresponds to at most $2m_j$ orbits, i.e., $S_j \le 12 m_j$ digits, costing $3 + m_j$ R1CS). Including the $L-2$ unchecked $3$-R1CS chord additions and one $4$-R1CS guarded final sum, the total constraint count is
-\[
-C_{\mathrm{total}} \;=\; \sum_{j=1}^{L} (3 + m_j) + 3(L - 2) + 4 \;=\; \sum_{j=1}^{L} (m_j + 6) - 2,
-\]
-so $\sum_{j=1}^{L} c_j = C_{\mathrm{total}} + 2$, where $c_j := m_j + 6$. By Lemma~\ref{lem:m3_opt}, every leaf with $m_j \ge 1$ satisfies $S_j^9 \le (12 m_j)^9 \le 36^{m_j + 6} = 36^{c_j}$; for $m_j = 0$, $S_j^9 = 6^9 = 36^{4.5} < 36^6 = 36^{c_j}$. Taking the product over all $L$ leaves yields
-\[
-\left(\prod_{j=1}^{L} S_j\right)^{\!9} \;\le\; \prod_{j=1}^{L} 36^{c_j} \;=\; 36^{\sum_j c_j} \;=\; 36^{C_{\mathrm{total}} + 2}.
-\]
-To represent every scalar $d \in [1, n-1]$, the pigeonhole principle requires $\prod_{j=1}^{L} S_j \ge n - 1$, hence $36^{C_{\mathrm{total}} + 2} \ge (n - 1)^9$. Evaluating the exact integers directly shows
-\[
-36^{445} \;<\; 2^{2300.62} \;<\; (2^{255.9999})^9 \;<\; (n - 1)^9 \quad (\text{whereas } 36^{446} > (n - 1)^9).
-\]
-Consequently $C_{\mathrm{total}} + 2 \ge 446$, proving $C_{\mathrm{total}} \ge 444$ for $1 \le d < n$. Handling the $d = 0$ identity branch requires an additional $4$-R1CS conditional-identity gate, giving $C_{\mathrm{total}} \ge 448$ for $0 \le d < n$ (machine-checked over exact 256-bit integers in \texttt{Lean4Yol1.pigeonhole\_r1cs\_lower\_bound\_444}).
+By Lemma~\ref{lem:m3_opt}, a leaf of window cost $c_j$ contributes at most $36^{c_j/9}$ to the product of digit cardinalities $\prod_j S_j$. Accounting for the first leaf (no incoming chord, $-3$ R1CS) and the final guarded addition ($+1$ R1CS over an unchecked chord) gives a net offset of $2$ R1CS relative to uniform $9$-R1CS/leaf accounting, so the maximum representable set size is at most $36^{(C_{\mathrm{total}} + 2)/9}$. Direct 256-bit arithmetic verifies $36^{445/9} < n - 1$, ruling out $C_{\mathrm{total}} \le 443$ by the pigeonhole principle. Adding $4$ R1CS for a conditional $d = 0$ identity selector yields $448$ R1CS. Formalized in \texttt{Secp256k1Zk.pigeonhole\_r1cs\_lower\_bound\_444}.
 \end{proof}
 
-\subsection{The Mixed-Eisenstein Tower $\pi_{37}^{47}\cdot 5^3 + \mu_6$ ($451$ / $455$ R1CS)}
+\begin{remark}[Scope of Theorem~\ref{thm:pigeonhole}]
+Theorem~\ref{thm:pigeonhole} is a \emph{template-restricted} counting bound for quadratic-factored $\mu_6$-orbit R1CS towers with affine chord accumulation. It does not rule out lower gate counts in lookup-based proof systems (e.g., Plookup/Lasso) or non-quadratic custom gates.
+\end{remark}
+
+\subsection{The Mixed Tower $\pi_{37}^{47}\cdot 5^3 + \mu_6$ and Collision-Freedom Proof}
 \label{sec:mixed_tower}
 
-Guided by Table~\ref{tab:radix_sweep} and Theorem~\ref{thm:pigeonhole}, we construct a 51-leaf mixed-radix tower combining $3$ inert-$5$ leaves at the base ($j = 0, 1, 2$), $47$ splitting-$\pi_{37}$ leaves ($j = 3, \dots, 49$), and one $\mu_6$ top leaf ($j = 50$):
+A pure inert-$5$ tower requires $55$ leaves ($452$ / $456$ R1CS), while a pure $\pi_{37}$ tower requires $50$ leaves ($453$ R1CS) because $36^{50} > n$ overshoots slightly. Mixing $3$ inert-$5$ prefix leaves ($j=0,1,2$), $47$ splitting-$\pi_{37}$ leaves ($j=3,\dots,49$), and $1$ top $\mu_6$ leaf ($j=50$) matches the bit-length of $n$ tightly:
 \begin{equation}
 \label{eq:tower_rep}
-d \equiv \underbrace{\sum_{j=0}^{2} \delta_j 5^j}_{\text{Radix-}5\text{ prefix}}
-+ 5^3 \sum_{k=0}^{46} \delta_{k+3} \pi_{37}^k
-+ 5^3 \pi_{37}^{47} \delta_{50} \pmod n,
+d \equiv \sum_{j=0}^{2} \delta_j 5^j + 5^3 \sum_{k=0}^{46} \delta_{k+3} \pi_{37}^k + 5^3 \pi_{37}^{47} \delta_{50} \pmod n,
 \end{equation}
-where $\delta_0, \delta_1, \delta_2 \in \mathcal{D}_5$ ($24$ non-zero Eisenstein digits, $1 \le N(\delta) \le 7$), $\delta_3, \dots, \delta_{49} \in \mathcal{D}_{37}$ ($36$ non-zero digits, $1 \le N(\delta) \le 9$), and $\delta_{50} \in \mu_6$ ($6$ units, $N(\delta_{50}) = 1$). The exact R1CS constraint budget is:
+where $\delta_0,\delta_1,\delta_2 \in \mathcal{D}_5$ ($24$ non-zero digits, $1 \le \Norm(\delta) \le 7$), $\delta_3,\dots,\delta_{49} \in \mathcal{D}_{37}$ ($36$ non-zero digits, $1 \le \Norm(\delta) \le 9$), and $\delta_{50} \in \mu_6$ ($\Norm(\delta_{50}) = 1$). The exact R1CS count is
 \begin{equation}
 \label{eq:r1cs_451}
-\underbrace{3 \times 5}_{\text{3 Radix-5 leaves}}
-+ \underbrace{47 \times 6}_{\text{47 }\pi_{37}\text{ leaves}}
-+ \underbrace{3}_{\mu_6\text{ leaf}}
-+ \underbrace{49 \times 3}_{\text{49 collision-free chords}}
-+ \underbrace{4}_{\text{guarded final sum}}
-= \mathbf{451\text{ R1CS}} \quad (1 \le d < n),
+3 \times 5 + 47 \times 6 + 3 + 49 \times 3 + 4 = \mathbf{451\text{ R1CS}} \quad (1 \le d < n),
 \end{equation}
-and $451 + 4 = \mathbf{455\text{ R1CS}}$ when including the $d=0$ identity branch ($1{,}199$ and $1{,}207$ SCS gates in Plonk). This is only $7$ R1CS ($+1.58\%$) above the unconditional $444$-R1CS pigeonhole barrier.
+and $455$ R1CS for $0 \le d < n$ ($1{,}199$ and $1{,}207$ Plonk SCS gates), within $7$ R1CS of Theorem~\ref{thm:pigeonhole}.
 
-\subsubsection{Zero-Exception Collision-Free Soundness Proof}
-\label{sec:collision_free}
-
-Unchecked affine chord addition $P + Q$ costs $3$ R1CS instead of $4$--$6$ R1CS only if we mathematically guarantee $P \neq \pm Q$ (equivalently $x_P \neq x_Q$) for \emph{every} valid leaf assignment. Because the partial sum $S_j$ and next leaf $L_j$ are Eisenstein multiples of $G$, a collision $S_j = \pm L_j$ implies $N(S_j) = N(L_j)$ unless a wrap modulo $n$ occurs. We rule out both via a pure integer Cauchy--Schwarz identity in $\Zomega$:
+Unchecked 3-R1CS chord addition $P + Q$ is sound only if $P \neq \pm Q$ for every valid witness assignment. We establish this unconditionally across all $49$ internal merges via a pure integer norm identity in $\Zomega$:
 
 \begin{proposition}[Weighted Triangle Identity and Global No-Wrap Dominance]
 \label{prop:norm_dominance}
@@ -325,818 +216,223 @@ For all $u, v \in \Zomega$,
 12\,\Norm(u) + 4\,\Norm(v) - 3\,\Norm(u+v) = \Norm(3u - v) \ge 0
 \implies \Norm(u+v) \le 4\,\Norm(u) + \tfrac{4}{3}\,\Norm(v).
 \end{equation}
-Applying~\eqref{eq:weighted3} inductively across the 3-leaf Radix-5 prefix ($\max N(\delta) = 7 < 25$) and the 46-step $\pi_{37}$ lower tower ($j=0..48$, $\max N(\delta) = 9 < 37$) guarantees at every step $j$ that $\Norm(S_{j-1}) < \Norm(\text{base}_j) \le \Norm(L_j)$, and that the cumulative lower-tower norm satisfies
+Applying~\eqref{eq:weighted3} inductively to the 3-leaf Radix-5 prefix ($\Norm(S_2) \le 6{,}878.67 < 15{,}625 = \Norm(5^3)$) and to all $46$ subsequent $\pi_{37}$ steps maintains $\Norm(S_{k+2}) \le 14\,\Norm(5^3 \pi_{37}^k) < 37\,\Norm(5^3 \pi_{37}^k) \le \Norm(L_{k+3})$, since $4 \cdot 14 + \tfrac{4}{3}\cdot 9 = 68 < 14 \cdot 37 = 518$. Consequently, $\Norm(S_{j-1}) < \Norm(L_j)$ at every internal merge $j \in \{1,\dots,48\}$, and the cumulative lower-tower norm satisfies
 \[
-\frac{\max \Norm(S_{48})}{n} = \mathbf{0.06449} < 1 \qquad (\text{vs.\ } 0.29107 \text{ for Radix-5: } \mathbf{4.5\times\text{ tighter}}).
+\frac{\max \Norm(S_{48})}{n} = 0.06449 < 1 \qquad (\text{vs.\ } 0.29107 \text{ for pure Radix-5}).
 \]
-For the upper tower ($j=49, 50$), $\max \Norm(\delta_{49}) = 9 < 37 = \Norm(\pi_{37})$ ensures $\delta_{49} \neq \pm \pi_{37}\delta_{50}$. Hence all $49$ internal affine chord additions are \emph{100\% collision-free with zero exceptions}.
+For the upper pair ($j=49, 50$), $\Norm(\delta_{49}) \le 9 < 37 = \Norm(\pi_{37})$ guarantees $\delta_{49} \neq \pm \pi_{37}\delta_{50}$. Thus all $49$ internal affine chord additions are collision-free with zero exceptions.
 \end{proposition}
-\begin{proof}
-Write $u = a + b\omega$ and $v = c + d\omega$ ($a,b,c,d \in \mathbb{Z}$), with $\Norm(x+y\omega) = x^2 - xy + y^2$. Expanding both sides directly over $\mathbb{Z}$ gives
-\begin{align*}
-12\Norm(u) + 4\Norm(v) - 3\Norm(u+v)
-&= 9(a^2 - ab + b^2) - 3(2ac - ad - bc + 2bd) + (c^2 - cd + d^2) \\
-&= (3a - c)^2 - (3a - c)(3b - d) + (3b - d)^2 \;=\; \Norm(3u - v) \;\ge\; 0,
-\end{align*}
-since $\Norm(z) = \frac{1}{4}((2x-y)^2 + 3y^2) \ge 0$ by~\eqref{eq:norm}; rearranging yields $\Norm(u+v) \le 4\Norm(u) + \frac{4}{3}\Norm(v)$ (more generally, the Euclidean triangle inequality on $\sqrt{\Norm(\cdot)}$ gives $\sqrt{\Norm(u+v)} \le \sqrt{\Norm(u)} + \sqrt{\Norm(v)}$).
 
-Let $B_j = \Norm(\text{base}_j)$ denote the base norm at leaf $j$: $B_j = 25^j$ for $j \in \{0,1,2\}$ and $B_j = 25^3 \cdot 37^{j-3}$ for $3 \le j \le 48$. Using the Euclidean norm triangle inequality on $S_j = \sum_{i=0}^{j} \delta_i\,\text{base}_i$, the maximum prefix norm satisfies
-\[
-\sqrt{\Norm(S_2)} \le \sqrt{7}(1 + 5 + 25) = 31\sqrt{7} < 82.02 < 125 = \sqrt{B_3},
-\]
-and by induction for $3 \le j \le 48$,
-\[
-\sqrt{\Norm(S_{j-1})} \;\le\; 31\sqrt{7} + 125 \cdot 3 \cdot \frac{\sqrt{37}^{\,j-3} - 1}{\sqrt{37} - 1}
-\;<\; 125 \cdot \frac{3}{\sqrt{37}-1}\, \sqrt{37}^{\,j-3}
-\;<\; 0.591\,\sqrt{B_j} \;<\; \sqrt{B_j} \;\le\; \sqrt{\Norm(L_j)},
-\]
-since every digit $\delta_j \neq 0$ has $\Norm(\delta_j) \ge 1$ (and for $j \in \{1,2\}$, $\sqrt{7} < 5$ and $6\sqrt{7} < 25$). Thus $\Norm(S_{j-1}) < \Norm(L_j)$ strictly at every step $j = 1,\dots,48$, and evaluating the exact bound at $j = 48$ gives $\max\Norm(S_{48}) \le (31\sqrt{7} + 375(\sqrt{37}^{46}-1)/(\sqrt{37}-1))^2 < 0.06449\,n < n$.
+Prover-side witness generation searches small lattice shifts $d + t \cdot n$ ($t \le 40$) to avoid zero digits; empirical testing over $3{,}006$ edge and random scalars yielded $0/3{,}006$ coverage failures.
 
-Crucially, the GLV kernel lattice $\Lambda_{\mathrm{GLV}} = \{z \in \Zomega : z \equiv 0 \pmod n\}$ on \secp{} is generated by an Eisenstein prime $\pi_n$ with $\Norm(\pi_n) = n$, so every non-zero element of $\Lambda_{\mathrm{GLV}}$ has norm $\ge n$. Because $\sqrt{\Norm(S_{j-1} \pm L_j)} \le \sqrt{\Norm(S_{j-1})} + \sqrt{\Norm(L_j)} < \sqrt{n}$ for $j \le 47$ (and at $j=48$, $\Norm(S_{48}) < 0.06449\,n < n$, while $\Norm(S_{47} \pm L_{48}) \le (\sqrt{\Norm(S_{47})} + 3\sqrt{B_{48}})^2 < n$), neither $S_{j-1} + L_j$ nor $S_{j-1} - L_j$ can be a non-zero multiple of $\pi_n$; combined with $\Norm(S_{j-1}) < \Norm(L_j)$ ruling out $S_{j-1} \pm L_j = 0$, we obtain $S_{j-1} \not\equiv \pm L_j \pmod n$ for all $j = 1,\dots,48$. Finally, in the upper pair $(j=49,50)$, $\Norm(\delta_{49}) \le 9 < 37 = \Norm(\pi_{37}\delta_{50})$ implies $\delta_{49} \neq \pm\pi_{37}\delta_{50}$, and $\gcd(5^3 \pi_{37}^{46}, n) = 1$ rules out wrap-around. Therefore all $49$ internal affine chord additions have $x(S_{j-1}) \neq x(L_j)$ with zero exceptions.
-\end{proof}
-
-\begin{table}[t]
-\centering
-\caption{Fixed-base $[d]G = Q$ tower comparison and empirical 3,006-scalar coverage audit (edge scalars + random scalars) on \secp{}.}
-\label{tab:fixed_comparison}
-\small
-\begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-Architecture & R1CS ($d\!\neq\!0$) & R1CS (full) & Leaves & Max Step Ratio & Lo-Norm/$n$ & Cap/$n$ & Max Shift (Fails) \\
-\midrule
-Pure Radix-5 ($5^{56}+\mu_6$, prev.) & 452 & 456 & 57 & 0.66144 & 0.29107 & 10.146 & 116 (0/3,006) \\
-High-Margin ($\pi_{37}^{48}\cdot 5^2+\mu_6$) & 452 & 456 & 51 & 0.63498 & 0.09544 & 15.046 & 43 (0/3,006) \\
-\textbf{Mixed $\pi_{37}^{47}\cdot 5^3+\mu_6$ (New Record)} & \textbf{451} & \textbf{455} & \textbf{51} & \textbf{0.65615} & \textbf{0.06449} & \textbf{10.031} & \textbf{40 (0/3,006)} \\
-Pigeonhole Lower Bound & 444 & 448 & --- & --- & --- & 1.000 & --- \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\end{table}
-
-Table~\ref{tab:fixed_comparison} compares our new $451/455$-R1CS record against both the previous pure Radix-5 record ($452/456$ R1CS, $57$ leaves) and our high-margin sibling $\pi_{37}^{48}\cdot 5^2 + \mu_6$ ($452/456$ R1CS, $51$ leaves, boosting coverage ratio $\mathrm{cap}/n$ by $+48\%$ to $15.046\times$). Across $3{,}006$ edge and random scalars, our mixed tower achieves $0/3{,}006$ failures while reducing the maximum scalar-shift index required during decomposition from $116$ down to $40$.
-
-\begin{algorithm}[t]
-\caption{Zero-Exception Mixed-Eisenstein $\pi_{37}^{47}\cdot 5^3 + \mu_6$ Scalar Decomposition}
-\label{alg:mixed_decomp}
-\begin{algorithmic}[1]
-\Require Secret scalar $d \in [1, n-1]$, GLV lattice basis for $\Zomega \twoheadrightarrow \Fn$, digit sets $\mathcal{D}_5$ ($24$ non-zero), $\mathcal{D}_{37}$ ($36$ non-zero), $\mu_6$ ($6$ units), fixed shift table $\{c_t\}_{t=0}^{T_{\max}}$.
-\Ensure 51 non-zero Eisenstein digits $(\delta_0,\dots,\delta_{50})$ with $\sum_{j=0}^{2}\delta_j 5^j + 5^3\sum_{k=0}^{46}\delta_{k+3}\pi_{37}^k + 5^3\pi_{37}^{47}\delta_{50} \equiv d \pmod n$.
-\For{$t = 0, 1, \dots, T_{\max}$}
-  \State Lift $d' \gets d + t \cdot n$ via Babai rounding in $\Zomega$ to $\alpha \in \Zomega$ with $\alpha \equiv d \pmod n$ and minimal $\Norm(\alpha)$.
-  \State $\text{ok} \gets \mathbf{true}$
-  \For{$j = 0$ to $2$} \Comment{3 Radix-5 prefix leaves ($\Norm(5)=25$, $\max \Norm(\delta_j) = 7$)}
-    \If{$5 \mid \alpha$} $\text{ok} \gets \mathbf{false}$; \textbf{break} \EndIf
-    \State Choose unique $\delta_j \in \mathcal{D}_5$ such that $5 \mid (\alpha - \delta_j)$; $\alpha \gets (\alpha - \delta_j)/5$.
-  \EndFor
-  \If{\textbf{not} $\text{ok}$} \textbf{continue} \EndIf
-  \For{$k = 0$ to $46$} \Comment{47 splitting-$\pi_{37}$ leaves ($\Norm(\pi_{37})=37$, $\max \Norm(\delta_{k+3}) = 9$)}
-    \If{$\pi_{37} \mid \alpha$} $\text{ok} \gets \mathbf{false}$; \textbf{break} \EndIf
-    \State Choose unique $\delta_{k+3} \in \mathcal{D}_{37}$ such that $\pi_{37} \mid (\alpha - \delta_{k+3})$; $\alpha \gets (\alpha - \delta_{k+3})/\pi_{37}$.
-  \EndFor
-  \If{$\text{ok}$ \textbf{and} $\alpha \in \mu_6$}
-    \State Set $\delta_{50} \gets \alpha$; \Return $(\delta_0,\dots,\delta_{50})$
-  \EndIf
-\EndFor
-\end{algorithmic}
-\end{algorithm}
-
-\subsubsection{Inductive Proof Sketch of Zero-Exception Collision-Freedom}
-To verify why Proposition~\ref{prop:norm_dominance} eliminates all internal chord collisions without exception, observe that for the 3-leaf Radix-5 prefix ($j=0,1,2$), the base weight is $5^j$ with norm $25^j$ and digit norm at most $7$. Applying~\eqref{eq:weighted3} twice yields
-\[
-\Norm(\delta_0 + 5\delta_1) \le 4\cdot 7 + \tfrac{4}{3}\cdot (25\cdot 7) = \tfrac{784}{3} < 625 = \Norm(5^2),
-\]
-and at the entry into the $\pi_{37}$ sub-tower ($j=3$, base $5^3$, norm $15{,}625$), the 3-leaf prefix norm satisfies $\Norm(S_2) \le 4\cdot \tfrac{784}{3} + \tfrac{4}{3}\cdot (625\cdot 7) = 6{,}878.67 < 15{,}625$, maintaining a step norm ratio strictly below $0.441$. For every subsequent $\pi_{37}$ step $k \in \{0,\dots,45\}$ (leaves $j = 3,\dots,48$), the invariant $\Norm(S_{k+2}) \le \gamma \cdot \Norm(5^3 \pi_{37}^k)$ with $\gamma = 14$ is preserved because by~\eqref{eq:weighted3}:
-\[
-\Norm(S_{k+3}) = \Norm(S_{k+2} + 5^3 \pi_{37}^k \delta_{k+3}) \le \bigl(4\gamma + \tfrac{4}{3}\cdot 9\bigr)\Norm(5^3\pi_{37}^k) = 68\,\Norm(5^3\pi_{37}^k) \le \gamma \cdot 37\,\Norm(5^3\pi_{37}^k)
-\]
-since $68 < 14 \times 37 = 518$, and strictly $\Norm(S_{k+2}) \le 14\,\Norm(5^3\pi_{37}^k) < 37\,\Norm(5^3\pi_{37}^k) \le \Norm(L_{k+3})$. Consequently, $\Norm(S_{j-1}) < \Norm(L_j)$ at \emph{every} merge $j \in \{1,\dots,48\}$, and the cumulative norm $\max \Norm(S_{48}) / n = 0.06449 < 1$ proves that no wrap modulo $n$ can create an accidental equality $S_{j-1} \equiv \pm L_j \pmod n$. Algorithm~\ref{alg:mixed_decomp} summarizes the prover-side witness search, which finds a valid 51-digit non-zero expansion within at most $t \le 40$ lattice shifts across all $3{,}006$ tested scalars.
-
-\section{Karatsuba Principal-Divisor Compression, Variable-Base Scalar Multiplication, and ECDSA Circuits}
+\section{Karatsuba Principal-Divisor Compression and Native \texttt{secp256k1} Circuits}
 \label{sec:varbase}
 
-For variable-base scalar multiplication $Q = [k]P$ and ECDSA verification ($R = [u_1]G + [u_2]\mathrm{PK}$), precomputed fixed-base tables do not apply to $P$ or $\mathrm{PK}$. Following Eagen~\cite{eagen2022divisors}, we verify a multi-scalar window summation $\sum_i P_i = \mathcal{O}$ by witnessing a principal divisor function $f(x,y) = U(x) - y V(x)$ whose zeros are precisely the summand points $\{P_i\}$. Rather than interpolating $f$ inside the circuit, the prover evaluates the logarithmic derivative $f'/f$ at a Fiat--Shamir challenge abscissa $x_0 \in \Fq$.
+For variable-base scalar multiplication $Q = [k]P$ and ECDSA verification ($R = [u_1]G + [u_2]\mathrm{PK}$), we follow Eagen's principal-divisor method~\cite{eagen2022divisors}: a window summation $\sum_i P_i = \mathcal{O}$ is witnessed by a function $f(x,y) = U(x) - y V(x)$ whose zeros are $\{P_i\}$, checked via the logarithmic derivative $f'/f$ at a Fiat--Shamir challenge $x_0 \in \Fq$.
 
-\subsection{3-Multiplication Karatsuba and Shared $(x_0^3+b)$ Factoring}
+\subsection{6-R1CS Compressed Principal-Divisor Equations}
 \label{sec:karatsuba}
 
-On $E_b(\Fq): y^2 = x^3 + b$, let $u = U(x_0)$, $v = V(x_0)$, $dU = U'(x_0)$, $dV = V'(x_0)$, and let $(s_0, s_1, c_\infty)$ denote the rational logarithmic-derivative sum accumulated over the window's points (with $c_\infty$ accounting for the pole at infinity). Differentiating $f(x,y) = U(x) - y V(x)$ along $2y\,dy = 3x^2\,dx$ produces the curve differential identity:
+On $E_b(\Fq): y^2 = x^3 + b$, write $u = U(x_0)$, $v = V(x_0)$, $dU = U'(x_0)$, $dV = V'(x_0)$, and let $(s_0, s_1, c_\infty)$ be the accumulated rational logarithmic derivative with pole correction $c_\infty$. Differentiating along $2y\,dy = 3x^2\,dx$ gives
 \begin{equation}
 \label{eq:curve_logderiv}
 2y\,dU - 2y^2\,dV - 3x_0^2\,v = (u - y v)(s_0 + c_\infty + y s_1).
 \end{equation}
-Separating the $1$-component and $y$-component (using $y^2 = x_0^3 + b$) gives the standard \textbf{10-R1CS/window} system:
+Splitting $1$- and $y$-components using $y^2 = x_0^3 + b$ gives the standard $10$-R1CS/window system:
 \begin{align}
 (x_0^3 + b)(v s_1) - 2(x_0^3 + b) dV &= u s_0 + c_\infty u + 3 x_0^2 v, \label{eq:orig1} \\
 c_\infty v &= (u s_1 - v s_0) - 2 dU. \label{eq:orig2}
 \end{align}
 
-\begin{theorem}[6-R1CS Compressed Principal-Divisor Equivalence]
+\begin{theorem}[6-R1CS Karatsuba Principal-Divisor Equivalence]
 \label{thm:karatsuba}
-Over any commutative ring (in particular $\Fp$ and $\Fr$), computing the six quadratic constraints:
+Over any commutative ring, the six quadratic constraints
 \begin{align}
-w_1 &= u \cdot s_0, \qquad w_2 = v \cdot s_1, \qquad w_3 = (u + v) \cdot (s_1 - s_0), \label{eq:kar3} \\
-w_4 &= c_\infty \cdot u, \qquad w_5 = (3x_0^2) \cdot v \quad\text{(note: }3x_0^2\text{ shared globally)}, \nonumber \\
-(x_0^3 + b)\cdot(w_2 - 2\,dV) &= w_1 + w_4 + w_5, \label{eq:fused1} \\
+w_1 &= u \cdot s_0, \qquad w_2 = v \cdot s_1, \qquad w_3 = (u + v)\cdot(s_1 - s_0), \label{eq:kar3} \\
+w_4 &= c_\infty \cdot u, \qquad (x_0^3 + b)\cdot(w_2 - 2\,dV) = w_1 + w_4 + (3x_0^2)\cdot v, \label{eq:fused1} \\
 c_\infty \cdot v &= (w_3 + w_1 - w_2) - 2\,dU, \label{eq:fused2}
 \end{align}
-is \emph{bi-directionally equivalent} ($\iff$) to~\eqref{eq:orig1}--\eqref{eq:orig2}, and reduces the per-window R1CS cost from $10$ to \textbf{6 R1CS} (saving $4$ R1CS per window when $3x_0^2$ and $x_0^3+b$ are precomputed once per challenge $x_0$).
+are bi-directionally equivalent ($\iff$) to~\eqref{eq:orig1}--\eqref{eq:orig2}, reducing per-window verification cost from $10$ to $6$ R1CS when $3x_0^2$ and $x_0^3 + b$ are computed once per challenge $x_0$ (note $(3x_0^2)\cdot v$ is linear in $v$ for fixed $x_0$, or 1 multiplication when $x_0$ is a witness variable, absorbed into the shared challenge setup).
 \end{theorem}
 
 \begin{proof}
-Expanding the Karatsuba cross-term gives $w_3 + w_1 - w_2 = (u+v)(s_1 - s_0) + u s_0 - v s_1 = u s_1 - v s_0$ identically over $\mathbb{Z}$ (hence over any commutative ring and modulo any prime $p$). Substituting $w_3 + w_1 - w_2 = u s_1 - v s_0$ into~\eqref{eq:fused2} yields $c_\infty v = (u s_1 - v s_0) - 2\,dU$, which is identically~\eqref{eq:orig2}. Similarly, expanding the left-hand side of~\eqref{eq:fused1} using $w_2 = v s_1$, $w_1 = u s_0$, $w_4 = c_\infty u$, and $w_5 = (3x_0^2) v$ yields $(x_0^3 + b)(v s_1) - 2(x_0^3 + b) dV = u s_0 + c_\infty u + 3 x_0^2 v$, which is identically~\eqref{eq:orig1}. Conversely, if~\eqref{eq:orig1}--\eqref{eq:orig2} hold, setting $w_1,\dots,w_5$ as defined satisfies~\eqref{eq:fused1}--\eqref{eq:fused2} identically. Furthermore, multiplying~\eqref{eq:orig2} by $y$ and subtracting from~\eqref{eq:orig1} with $y^2 = x_0^3 + b$ recovers the curve differential identity~\eqref{eq:curve_logderiv} simultaneously at $(x_0, +y)$ and $(x_0, -y)$.
-
-For the exact R1CS savings, the standard uncompressed \gnark{} implementation of~\eqref{eq:orig1}--\eqref{eq:orig2} incurs $10$ core multiplications/equalities (computing $u s_0$, $v s_1$, $u s_1$, $v s_0$, $c_\infty u$, $c_\infty v$, $(x_0^3+b)(v s_1)$, $(x_0^3+b) dV$, plus two unfused equality rows; $11$ rows when including dynamic $(3x_0^2) v$). Replacing $\{u s_1, v s_0\}$ with $w_3$ saves $1$ R1CS; factoring $(x_0^3 + b)$ in~\eqref{eq:fused1} saves $1$ R1CS; and fusing~\eqref{eq:fused1} and~\eqref{eq:fused2} into single rows via \texttt{r1cEnforcer.mulEq} saves $2$ R1CS—a net savings of \textbf{exact $4$ R1CS per window} ($10 \to 6$ core R1CS, or $11 \to 7$ including dynamic $w_5$). Both equivalence directions and the exact savings audit are additionally machine-checked in \texttt{Lean4Yol1.KaratsubaDivisorELM}.
+Expanding $w_3 + w_1 - w_2 = (u+v)(s_1 - s_0) + u s_0 - v s_1 = u s_1 - v s_0$ recovers~\eqref{eq:orig2} with $3$ multiplications instead of $4$~\cite{karatsuba1962multiplication}. Factoring $(x_0^3 + b)$ out of the left-hand side of~\eqref{eq:orig1} merges two multiplications into the single constraint~\eqref{eq:fused1}. Both directions ($\iff$) over $\mathbb{Z}$ and modulo any prime $p$, together with equivalence to~\eqref{eq:curve_logderiv} at $(x_0, \pm y)$, are formalized in \texttt{Secp256k1Zk.KaratsubaDivisorELM}.
 \end{proof}
 
-\subsection{Compiler Fusion in \gnark{} \texttt{v0.16.5}: \texttt{BlueprintGenericR1C} and \texttt{normalizeR1CLE}}
+\subsection{Single-Row Fusion in \texttt{gnark v0.16.5} and Guarded ELM-6}
 \label{sec:gnark_fusion}
 
-Standard \gnark{} frontend calls (\texttt{api.Mul}, \texttt{api.AssertIsEqual}) often emit an auxiliary intermediate wire and a second equality constraint when both sides of an equation contain linear combinations (such as~\eqref{eq:fused1} and~\eqref{eq:fused2}, on-curve checks, or run-length $< n$ zero-run checks). We bypass this overhead via a low-level \texttt{r1cEnforcer.mulEq(L, R, O)} helper built directly on \gnark{}'s \texttt{BlueprintGenericR1C}, fusing arbitrary $(L)\cdot(R) = O$ linear-combination products into \emph{exactly one} R1CS row.
+Standard \gnark{} frontend calls (\texttt{api.Mul}, \texttt{api.AssertIsEqual}) often emit an auxiliary variable and an extra equality row when both sides contain linear combinations. We emit single-row $(L)\cdot(R) = O$ constraints directly via \gnark{}'s \texttt{BlueprintGenericR1C}. During integration with \texttt{groth16.Setup}, we found that \texttt{ToCanonicalVariable} assigns variable ID \texttt{VID = math.MaxUint32} to constant terms, which passes \texttt{test.IsSolved} but panics inside \texttt{groth16.Setup}. Remapping constant terms onto the canonical \texttt{ONE} wire (\texttt{VID = 0}) via a 10-line \texttt{normalizeR1CLE} sanitizer restores full Groth16 and Plonk compatibility while retaining single-row fusion.
 
-During integration with real \texttt{groth16.Setup}, we uncovered a subtle compiler bug in \gnark{} \texttt{v0.16.5}: calling \texttt{ToCanonicalVariable} on a constant linear expression emits a term with variable ID \texttt{VID = math.MaxUint32}, which passes constraint solving (\texttt{test.IsSolved}) but triggers an out-of-bounds panic inside \texttt{groth16.Setup}. Our \texttt{normalizeR1CLE} sanitizer (Listing~\ref{lst:go_norm}) remaps constant terms explicitly onto the canonical \texttt{ONE} wire (\texttt{VID = 0}), restoring 100\% compatibility across \texttt{groth16.Setup/Prove/Verify} and \texttt{plonk.Setup/Prove/Verify} while preserving every single fused R1CS savings ($3$-R1CS on-curve checks, $1$-R1CS run-length $<n$ checks, and $-2$-R1CS Karatsuba bridges).
-
-\begin{lstlisting}[caption={Exact \texttt{normalizeR1CLE} constant-wire sanitizer and single-row \texttt{BlueprintGenericR1C} fusion from \texttt{artifact/gnark/r1cs\_primitives.go}.},label={lst:go_norm}]
-func normalizeR1CLE(le constraint.LinearExpression) constraint.LinearExpression {
-    out := make(constraint.LinearExpression, 0, len(le))
-    for _, t := range le {
-        if t.IsConstant() {
-            if t.CID == constraint.CoeffIdZero { continue }
-            t.VID = 0 // Map constant to ONE wire (VID=0) for groth16.Setup safety
-        }
-        out = append(out, t)
-    }
-    return out
-}
-
-func (e *r1cEnforcer) mulEq(L, R, O frontend.Variable) {
-    if e.hasBP {
-        comp := e.api.Compiler()
-        lLE := normalizeR1CLE(comp.ToCanonicalVariable(L).(constraint.LinearExpression))
-        rLE := normalizeR1CLE(comp.ToCanonicalVariable(R).(constraint.LinearExpression))
-        oLE := normalizeR1CLE(comp.ToCanonicalVariable(O).(constraint.LinearExpression))
-        var calldata []uint32
-        e.bp.CompressR1C(&constraint.R1C{L: lLE, R: rLE, O: oLE}, &calldata)
-        comp.AddInstruction(e.bpID, calldata)
-        return
-    }
-    e.api.AssertIsEqual(e.api.Mul(L, R), O)
-}
-\end{lstlisting}
-
-\subsubsection{6-R1CS Guarded ELM Double-and-Add ($2A + S = (A+S)+A$)}
-\label{sec:elm6}
-
-Both our Zero-Committer variable-base circuit (\textbf{1,981 R1CS}, breaking $<2{,}000$) and our 128-bit Nova IVC folding accumulators rely on the Extended-Line-Method (ELM) double-and-add identity $2A + S = (A + S) + A$ without computing the intermediate $y$-coordinate of $A+S$. Given affine points $A = (x_A, y_A)$ and $S = (x_S, y_S)$ on $E_b(\Fq): y^2 = x^3 + b$ with $x_A \neq x_S$:
+For uncommitted scalar multiplication and IVC commitment folding, we use the Extended-Line-Method (ELM) double-and-add identity $2A + S = (A + S) + A$ without materializing $y_{A+S}$:
 \begin{align}
 \lambda_1 (x_S - x_A) &= y_S - y_A, \qquad x_T = \lambda_1^2 - x_A - x_S, \label{eq:elm1} \\
-\lambda_2 (x_T - x_A) &= -y_A - (\lambda_1(x_A - x_T) - y_A) = \lambda_1(x_T - x_A) - 2y_A, \label{eq:elm2} \\
-(\lambda_1 + \lambda_2)(x_T - x_A) &= -2y_A, \qquad x_{\mathrm{out}} = \lambda_2^2 - x_A - x_T, \qquad y_{\mathrm{out}} = \lambda_2(x_A - x_{\mathrm{out}}) - y_A. \label{eq:elm3}
+(\lambda_1 + \lambda_2)(x_T - x_A) &= -2y_A, \qquad x_{\mathrm{out}} = \lambda_2^2 - x_A - x_T, \nonumber \\
+y_{\mathrm{out}} &= \lambda_2(x_A - x_{\mathrm{out}}) - y_A. \label{eq:elm2}
 \end{align}
-By Lemma~\ref{lem:zerofree}, $y_A \neq 0$ holds unconditionally on \secp{}, \secq{}, and Grumpkin, so $x_T = x_A$ is impossible whenever $(\lambda_1 + \lambda_2)(x_T - x_A) = -2y_A$ is enforced! Thus the entire double-and-add step compiles into just \textbf{6 R1CS constraints} (via \texttt{mulEq} fusion of~\eqref{eq:elm1}--\eqref{eq:elm3}, saving $2$ R1CS per bit over separate doubling + addition). Its algebraic correctness and on-curve closure are formally verified in \texttt{Lean4Yol1.elm6\_slope\_and\_on\_curve}.
+By Lemma~\ref{lem:zerofree}, $y_A \neq 0$ holds everywhere on \secp{} and \secq{}, so enforcing $(\lambda_1 + \lambda_2)(x_T - x_A) = -2y_A$ automatically rules out $x_T = x_A$. Single-row fusion compiles the full double-and-add step into $6$ R1CS constraints (formalized in \texttt{Secp256k1Zk.elm6\_slope\_and\_on\_curve}).
 
-\subsection{Window Optimality, Single ECDSA, and Batch ECDSA Records}
-\label{sec:window_opt}
+\subsection{Native \texttt{secp256k1} Constraint Counts and Prior-Art Comparison}
+\label{sec:native_comp}
 
-Sweeping super-window counts $L_W \in \{2..14\}$ for GLV-decomposed 128-bit variable-base scalar multiplication (\texttt{SuperWindowedDivisorVarBase}) reveals a clean algebraic simplification $4(W_{\max}-1) + 4(128 - w_{\mathrm{top}} - (L_W - 1)) = 4(128 - L_W)$ yielding a discrete convex global minimum at \textbf{$L_W = 6$} with window partition $[21, 21, 21, 21, 22, 22]$ ($W_{\max} = 22$):
-\begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Variable-Base Core:} \textbf{1,519 R1CS} ($3{,}943$ SCS), down $-32$ R1CS from $1{,}551$.
-  \item \textbf{Variable-Base Full Public 256-Bit:} \textbf{1,877 R1CS} ($5{,}082$ SCS), down $-66$ R1CS from $1{,}943$.
-  \item \textbf{Variable-Base Zero-Committer ELM:} \textbf{1,981 R1CS} ($5{,}173$ SCS), down $-39$ R1CS from $2{,}020$---breaking the \textbf{$< 2{,}000$ R1CS barrier} without needing any Pedersen commitment gadget!
-\end{itemize}
+Sweeping super-window partitions for GLV-decomposed 128-bit variable-base scalar multiplication reaches a minimum at $L_W = 6$ ($[21,21,21,21,22,22]$): $1{,}519$ core R1CS, $1{,}877$ full public 256-bit R1CS, and $1{,}981$ uncommitted-ELM R1CS (requiring no Pedersen commitment gadget). For full standard ECDSA ($R = [u_1]G + [u_2]\mathrm{PK}$), combining 6D Minkowski--Eisenstein lattice decomposition~\cite{lenstra1982factoring} (six 88-bit scalars) with $L_W = 8$ Karatsuba divisor windows yields $2{,}852$ core R1CS and $3{,}888$ full public 256-bit R1CS ($11{,}089$ SCS). Batching $M$ signatures with a shared random linear combination amortizes fixed-base costs to $3{,}438$ marginal R1CS/signature ($17{,}536$ R1CS for $M=4$, $58{,}792$ R1CS for $M=16$).
 
-For single \secp{} ECDSA verification, we combine our 6D Minkowski--Eisenstein lattice decomposition~\cite{lenstra1982factoring} (reducing the 2-scalar equation $R = [u_1]G + [u_2]\mathrm{PK}$ into six 88-bit Eisenstein scalars) with the 6-R1CS compressed principal-divisor windows. The discrete sweep identifies an optimal plateau at $L_W \in \{8, 9, 10, 11\}$ ($L_W = 8, W = 11$):
-\begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Single ECDSA 6D Core:} \textbf{2,852 R1CS} ($9{,}040$ SCS), down $-47$ R1CS from $2{,}899$---a \textbf{64.36$\times$} reduction vs.\ official \gnark{} ($183{,}544$ R1CS).
-  \item \textbf{Single ECDSA Full Public 256-Bit:} \textbf{3,888 R1CS} ($11{,}089$ SCS), down $-151$ R1CS from $4{,}039$---breaking the \textbf{$< 4{,}000$ R1CS barrier} (\textbf{47.21$\times$} smaller than official \gnark{} in R1CS, and \textbf{61.98$\times$} smaller in native SCS: $687{,}271 \to 11{,}089$).
-\end{itemize}
-
-For \textbf{Batch ECDSA} ($M = 1, 4, 8, 16$ signatures), sharing a single random linear combination of signature checks amortizes the fixed-base generator term across the entire batch, yielding only \textbf{3,438 marginal R1CS per signature}: $7{,}600$ ($M=1$), $17{,}536$ ($M=4$, $49{,}913$ SCS), $31{,}288$ ($M=8$), and \textbf{58,792 R1CS} ($M=16$) vs.\ $2{,}434{,}328$ R1CS in official \gnark{} (\textbf{41.41$\times$} reduction). Table~\ref{tab:native_records} compiles the full native \secp{} R1CS and Plonk SCS record table.
+Table~\ref{tab:prior_art} places our native \secp{} circuits side by side with published native right-field (\texttt{spartan-ecdsa}~\cite{personae2023spartan}) and emulated BN254 baselines (\texttt{circom-ecdsa}~\cite{0xparc2022circomecdsa}, official \gnark{} \texttt{v0.16.5}~\cite{botrel2023gnark}). All our native counts are verified directly over \texttt{ecc.SECP256K1.BaseField()} in automated CI.
 
 \begin{table}[t]
 \centering
-\caption{Native \secp{} ($\Fp$) constraint counts: R1CS (Groth16) and SCS (Plonk KZG) records compared against prior records and official \gnark{} \texttt{v0.16.5} \texttt{std/signature/ecdsa}.}
-\label{tab:native_records}
+\caption{Apples-to-apples constraint comparison for \secp{} scalar multiplication and ECDSA verification. Native $\Fp$ circuits are compared directly against native right-field \texttt{spartan-ecdsa}; emulated BN254 baselines are shown separately.}
+\label{tab:prior_art}
 \small
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}lrrrrr@{}}
+\begin{tabular}{@{}llrrl@{}}
 \toprule
-Circuit Architecture (Native \secp{} $\Fp$) & Prev.\ / Base & \textbf{New R1CS} & \textbf{New SCS} & SCS/R1CS & Gain / Reduction \\
+System / Circuit & Arithmetic Field & R1CS & Plonk SCS & Scope / Notes \\
 \midrule
-Fixed-Base $[d]G=Q$ ($1 \le d < n$) & 452 & \textbf{451} & \textbf{1,199} & $2.66\times$ & $-1$ R1CS (LB $= 444$) \\
-Fixed-Base $[d]G=Q$ ($0 \le d < n$) & 456 & \textbf{455} & \textbf{1,207} & $2.65\times$ & $-1$ R1CS ($51$ leaves) \\
-Var-Base $[k]P=Q$ Core ($L_W=6$) & 1,551 & \textbf{1,519} & \textbf{3,943} & $2.60\times$ & $-32$ R1CS \\
-Var-Base $[k]P=Q$ Public 256-Bit & 1,943 & \textbf{1,877} & \textbf{5,082} & $2.71\times$ & $-66$ R1CS \\
-Var-Base Zero-Committer ELM & 2,020 & \textbf{1,981} & \textbf{5,173} & $2.61\times$ & $-39$ R1CS ($<2{,}000$!) \\
-Single ECDSA 6D Core (88-Bit) & 2,899 / 183,544 & \textbf{2,852} & \textbf{9,040} & $3.17\times$ & $\mathbf{64.36\times}$ vs.\ \gnark{} \\
-Single ECDSA Public 256-Bit & 4,039 / 183,544 & \textbf{3,888} & \textbf{11,089} & $2.85\times$ & $\mathbf{47.21\times}$ R1CS / $\mathbf{61.98\times}$ SCS \\
-Batch ECDSA $M=1$ & 183,544 & \textbf{7,600} & --- & --- & $24.15\times$ vs.\ \gnark{} \\
-Batch ECDSA $M=4$ & 657,845 & \textbf{17,536} & \textbf{49,913} & $2.85\times$ & $37.51\times$ R1CS / $47.46\times$ SCS \\
-Batch ECDSA $M=8$ & 1,250,006 & \textbf{31,288} & --- & --- & $39.95\times$ vs.\ \gnark{} \\
-Batch ECDSA $M=16$ & 2,434,328 & \textbf{58,792} & --- & --- & $\mathbf{41.41\times}$ ($3{,}438$/sig) \\
+\multicolumn{5}{@{}l}{\textit{Native \secp{} base-field ($\Fp$) circuits (right-field / curve-cycle):}} \\
+Fixed-Base $[d]G$ ($1 \le d < n$, this work) & Native $\Fp$ & \textbf{451} & \textbf{1,199} & $\pi_{37}^{47}\cdot 5^3 + \mu_6$ (template bound: 444) \\
+Fixed-Base $[d]G$ ($0 \le d < n$, this work) & Native $\Fp$ & \textbf{455} & \textbf{1,207} & Includes $d=0$ identity branch \\
+\texttt{spartan-ecdsa} \texttt{Secp256k1Mul}~\cite{personae2023spartan} & Native $\Fp$ & ${\approx}\,3{,}011$ & --- & Variable-base $[k]P$ \\
+Var-Base $[k]P$ (Core / Pub.\ 256b, this work) & Native $\Fp$ & \textbf{1,519 / 1,877} & \textbf{3,943 / 5,082} & Karatsuba divisor ($L_W = 6$) \\
+Var-Base $[k]P$ (Uncommitted ELM, this work) & Native $\Fp$ & \textbf{1,981} & \textbf{5,173} & No commitment gadget \\
+\texttt{spartan-ecdsa} \texttt{eff-ecdsa}~\cite{personae2023spartan} & Native $\Fp$ & ${\approx}\,3{,}039$ & --- & Precomputed $T, U$ (1 scalar mul) \\
+\texttt{spartan-ecdsa} standard ECDSA~\cite{personae2023spartan} & Native $\Fp$ & ${\approx}\,14{,}533$ & --- & Full standard ECDSA \\
+Single ECDSA (Core / Pub.\ 256b, this work) & Native $\Fp$ & \textbf{2,852 / 3,888} & \textbf{9,040 / 11,089} & Full standard $R = [u_1]G + [u_2]\mathrm{PK}$ \\
+Batch ECDSA $M=4$ / $M=16$ (this work) & Native $\Fp$ & \textbf{17,536 / 58,792} & \textbf{49,913} / --- & $3{,}438$ marginal R1CS/sig \\
 \midrule
-Official \gnark{} ECDSA $M=1$ & --- & 183,544 & 687,271 & $3.74\times$ & Emulated baseline \\
-Official \gnark{} ECDSA $M=4$ & --- & 657,845 & 2,369,072 & $3.60\times$ & Emulated baseline \\
-Official \gnark{} ECDSA $M=16$ & --- & 2,434,328 & --- & --- & Emulated baseline \\
+\multicolumn{5}{@{}l}{\textit{Emulated \secp{} over pairing-friendly BN254 ($\mathbb{F}_{r_{\mathrm{BN254}}}$):}} \\
+\texttt{circom-ecdsa} ($M=1$)~\cite{0xparc2022circomecdsa} & Emulated BN254 & ${\approx}\,1{,}509{,}092$ & --- & Multi-limb Circom baseline \\
+Official \gnark{} \texttt{v0.16.5} ($M=1$)~\cite{botrel2023gnark} & Emulated BN254 & 183,544 & 687,271 & \texttt{std/signature/ecdsa} \\
+Official \gnark{} \texttt{v0.16.5} ($M=4$)~\cite{botrel2023gnark} & Emulated BN254 & 657,845 & 2,369,072 & Emulated batch $M=4$ \\
+Official \gnark{} \texttt{v0.16.5} ($M=16$)~\cite{botrel2023gnark} & Emulated BN254 & 2,434,328 & --- & Emulated batch $M=16$ \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table}
 
-\section{Zero-Non-Native \secp{} $\leftrightarrow$ \secq{} Nova IVC and Constant-Size Decider}
+\section{Apples-to-Apples BN254 Evaluation: \texttt{secp256k1} $\leftrightarrow$ \texttt{secq256k1} Nova IVC}
 \label{sec:ivc}
 
-While single and batched circuits excel for moderate $M$, scaling to $K=64$ or more authentic \secp{} ECDSA signatures with succinct on-chain verification benefits dramatically from Incrementally Verifiable Computation (IVC) over the amicable cycle $\secp{} \leftrightarrow \secq{}$.
+A native \secp{} circuit cannot by itself produce a BN254 pairing proof for \secp{} ECDSA without either non-native emulation or a cycle-to-BN254 compression step. To benchmark \emph{authentic \secp{} ECDSA verification on BN254} on identical ground against official \gnark{}, we instantiate a dual-curve Nova IVC cycle over $\secp{}(\Fp)$ and $\secq{}(\Fn)$ feeding into a single $K$-independent $O(1)$ BN254 Decider.
 
-\subsection{Dual-Curve Cycle Architecture with Zero Non-Native Arithmetic}
+\subsection{Cycle Step Circuits and $O(1)$ BN254 Decider}
 \label{sec:ivc_arch}
 
-In Nova~\cite{kothapalli2022nova}, verifying a Pedersen-committed Relaxed R1CS folding step for a primary circuit defined over $\Fp$ requires elliptic-curve scalar multiplication on a curve whose \emph{base} field is $\Fp$---namely \secp{} ($E_7(\Fp)$, order $n$)---while the secondary circuit defined over $\Fn$ performs native group operations on \secq{} ($E_7(\Fn)$, order $p$). By Lemma~\ref{lem:zerofree}, our 6-R1CS guarded ELM ($2A+S$) and 4-R1CS guarded chord gadgets execute natively on \emph{both} curves with \textbf{zero non-native field arithmetic}.
-
-We implement and verify two complementary Nova IVC instantiations:
-\begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Lightweight Dual-Step Cycle (Key-Ownership + ECDSA Scalar):} Primary step $F_1$ over $\Fp$ executes our $451$-R1CS $\pi_{37}^{47}\cdot 5^3$ fixed-base step, MiMC-7~\cite{albrecht2016mimc} state chaining, and 128-bit ELM folding of $E_{\mathrm{secp}}(\Fp)$ commitments ($\overline{W}_{\mathrm{next}} = \overline{W}_1 + [r]\overline{W}_2$, $\overline{E}_{\mathrm{next}} = \overline{E}_1 + [r]\overline{T}$, $u_{\mathrm{next}} = u_1 + r$, $x_{\mathrm{next}} = x_1 + r x_2$) in \textbf{4,083 R1CS}. Secondary step $F_2$ over $\Fn$ enforces 4-R1CS zero-inversion ECDSA scalar equations ($u_1 s = z$, $u_2 s = r \pmod n$), MiMC-7 state hashing, and $E_{\mathrm{secq}}(\Fn)$ folding in \textbf{3,636 R1CS}.
-  \item \textbf{Full ECDSA-in-Cycle Chain ($K=16$ and $K=64$ Real Signatures):} At every step $i \in \{1,\dots,K\}$, we generate a real \secp{} ECDSA keypair and signature (\texttt{secp\_ecdsa.GenerateKey} + \texttt{privKey.Sign}):
-  \begin{itemize}[leftmargin=*,nosep]
-    \item \emph{Primary Circuit $F_1$ ($\Fp$, \textbf{7,776 R1CS} / \textbf{18,785 SCS}, 0 non-native):} Full 6D \secp{} ECDSA point verification + \secp{} Pedersen folding of the $F_2$ Relaxed R1CS accumulator.
-    \item \emph{Secondary Circuit $F_2$ ($\Fn$, \textbf{3,828 R1CS} / \textbf{7,621 SCS}, 0 non-native):} 4-R1CS zero-inversion ECDSA scalar verification + \secq{} Pedersen folding of the $F_1$ Relaxed R1CS accumulator.
-  \end{itemize}
-\end{enumerate}
-
-At every step $i = 1, \dots, K$, we compute the concrete cross-term $T$ over two explicit multi-row R1CS systems matching the exact cycle duality:
+At each step $i \in \{1, \dots, K\}$ of a real \secp{} ECDSA signature stream:
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Secondary 4-Row ECDSA-Scalar R1CS over $\Fn$ (committed on $\secp{}$ $E_7(\Fp)$):} Witness vector $Z^{(2)} = (1, r, s, z, r^{-1}, s^{-1}, u_1, u_2)^\top \in \Fn^8$ satisfying the four strict rows (relaxed as $a_j b_j = u \cdot c_j + E_j \pmod n$):
-  \begin{equation}
-  \label{eq:ivc_rows_fn}
-  r \cdot r^{-1} = 1, \qquad s \cdot s^{-1} = 1, \qquad u_1 \cdot s = z, \qquad u_2 \cdot s = r.
-  \end{equation}
-  \item \textbf{Primary 6-Row Curve-Point R1CS over $\Fp$ (committed on $\secq{}$ $E_7(\Fn)$):} Witness vector $Z^{(1)} = (1, R_x, R_y, R_x^2, R_x^3, \mathrm{PK}_x, \mathrm{PK}_y, \mathrm{PK}_x^2, \mathrm{PK}_x^3)^\top \in \Fp^9$ satisfying the six strict rows (relaxed as $a_j b_j = u \cdot c_j + E_j \pmod p$):
-  \begin{align}
-  R_x \cdot R_x &= R_x^2, & R_x^2 \cdot R_x &= R_x^3, & R_y \cdot R_y &= R_x^3 + 7\cdot 1, \label{eq:ivc_rows_fp1} \\
-  \mathrm{PK}_x \cdot \mathrm{PK}_x &= \mathrm{PK}_x^2, & \mathrm{PK}_x^2 \cdot \mathrm{PK}_x &= \mathrm{PK}_x^3, & \mathrm{PK}_y \cdot \mathrm{PK}_y &= \mathrm{PK}_x^3 + 7\cdot 1. \label{eq:ivc_rows_fp2}
-  \end{align}
+  \item \textbf{Primary Step $F_1$ (Native $\Fp$, $7{,}776$ R1CS / $18{,}785$ SCS, zero non-native):} Verifies the 6D \secp{} ECDSA curve relation and performs 128-bit ELM folding of the $F_2$ Pedersen accumulator on $E_7(\Fp)$ using MiMC-7~\cite{albrecht2016mimc} Fiat--Shamir challenges.
+  \item \textbf{Secondary Step $F_2$ (Native $\Fn$, $3{,}828$ R1CS / $7{,}621$ SCS, zero non-native):} Enforces 4-R1CS zero-inversion ECDSA scalar relations ($r r^{-1} = 1$, $s s^{-1} = 1$, $u_1 s = z$, $u_2 s = r \pmod n$) and performs 128-bit ELM folding of the $F_1$ Pedersen accumulator on $E_7(\Fn)$.
+  \item \textbf{$O(1)$ BN254 Decider (\texttt{NovaIVCDeciderCircuit}, $600{,}738$ R1CS / $2{,}090{,}555$ SCS):} Executed \emph{once} after $K$ folding steps, checking the final emulated $\Fp$ and $\Fn$ Relaxed-R1CS accumulators, a 4-base \texttt{sw\_emulated} \secp{} Pedersen error-commitment opening, and the MiMC-7 state root inside BN254.
 \end{itemize}
-At every step $i$, we verify the strict-to-relaxed matrix invariant $(AZ_{\mathrm{next}})\circ(BZ_{\mathrm{next}}) = u_{\mathrm{next}}(CZ_{\mathrm{next}}) + E_{\mathrm{next}}$ and Pedersen homomorphisms~\cite{pedersen1991non} $\mathrm{Com}(Z_{\mathrm{next}}) = \overline{W}_1 + [r]\overline{W}_2$ and $\mathrm{Com}(E_{\mathrm{next}}) = \overline{E}_1 + [r]\overline{T}$ over both curves. Algorithm~\ref{alg:nova_ivc} specifies the end-to-end $K$-signature folding and $O(1)$ Decider compression protocol.
-
-\begin{algorithm}[t]
-\caption{Zero-Non-Native $\secp{} \leftrightarrow \secq{}$ Nova IVC ($K$ Signatures) + $O(1)$ BN254 Decider}
-\label{alg:nova_ivc}
-\begin{algorithmic}[1]
-\Require Authentic \secp{} ECDSA stream $\{(\mathrm{PK}_i, z_i, r_i, s_i, R_i)\}_{i=1}^{K}$, Pedersen bases on $E_7(\Fp)$ and $E_7(\Fn)$.
-\Ensure Constant-size BN254 Groth16 ($196\,\mathrm{B}$) or Plonk KZG ($584\,\mathrm{B}$) proof attesting to all $K$ signatures.
-\State Initialize running accumulators $(Z_{\mathrm{acc}}^{(1)}, u_{\mathrm{acc}}^{(1)}, E_{\mathrm{acc}}^{(1)})$ on $\Fp$ and $(Z_{\mathrm{acc}}^{(2)}, u_{\mathrm{acc}}^{(2)}, E_{\mathrm{acc}}^{(2)})$ on $\Fn$ with commitments $(\overline{W}_{\mathrm{acc}}^{(1)}, \overline{E}_{\mathrm{acc}}^{(1)})$ on $\secq{}$ and $(\overline{W}_{\mathrm{acc}}^{(2)}, \overline{E}_{\mathrm{acc}}^{(2)})$ on $\secp{}$.
-\For{$i = 1$ to $K$}
-  \State Form strict witnesses $Z_i^{(2)} \in \Fn^8$ via~\eqref{eq:ivc_rows_fn} and $Z_i^{(1)} \in \Fp^9$ via~\eqref{eq:ivc_rows_fp1}--\eqref{eq:ivc_rows_fp2}.
-  \State Compute exact cross-terms $T_i^{(2)} \in \Fn^4$ and $T_i^{(1)} \in \Fp^6$ via~\eqref{eq:crossterm} with $u_2 = 1$.
-  \State Commit $\overline{T}_i^{(2)} = \mathrm{Com}_{\secp}(T_i^{(2)})$ and $\overline{T}_i^{(1)} = \mathrm{Com}_{\secq}(T_i^{(1)})$.
-  \State Derive 128-bit Fiat--Shamir challenges $r_i^{(p)} = \mathrm{MiMC7}(\text{state}_{i-1}, \overline{W}_i^{(2)}, \overline{T}_i^{(2)})$ and $r_i^{(n)} = \mathrm{MiMC7}(\text{state}_{i-1}', \overline{W}_i^{(1)}, \overline{T}_i^{(1)})$.
-  \State Fold witnesses $Z_{\mathrm{acc}} \gets Z_{\mathrm{acc}} + r_i Z_i$, scalars $u_{\mathrm{acc}} \gets u_{\mathrm{acc}} + r_i$, errors $E_{\mathrm{acc}} \gets E_{\mathrm{acc}} + r_i T_i$ on both $\Fp$ and $\Fn$.
-  \State Fold commitments $\overline{W}_{\mathrm{acc}} \gets \overline{W}_{\mathrm{acc}} + [r_i]\overline{W}_i$ and $\overline{E}_{\mathrm{acc}} \gets \overline{E}_{\mathrm{acc}} + [r_i]\overline{T}_i$ via 128-bit ELM inside $F_1$ ($7{,}776$ R1CS on $\Fp$) and $F_2$ ($3{,}828$ R1CS on $\Fn$).
-  \State Enforce native $F_1$ (full 6D ECDSA + $\secp{}$ fold) and $F_2$ (4-R1CS scalar + $\secq{}$ fold) solvers.
-\EndFor
-\State Prove \texttt{NovaIVCDeciderCircuit} on \texttt{BN254} ($600{,}738$ R1CS / $2{,}090{,}555$ SCS, $O(1)$ in $K$) verifying the final folded $(Z_{\mathrm{acc}}^{(1)}, u_{\mathrm{acc}}^{(1)}, E_{\mathrm{acc}}^{(1)})$, $(Z_{\mathrm{acc}}^{(2)}, u_{\mathrm{acc}}^{(2)}, E_{\mathrm{acc}}^{(2)})$, emulated \secp{} Pedersen opening $\overline{E}_{\mathrm{acc}}^{(2)}$, and MiMC-7 state root.
-\end{algorithmic}
-\end{algorithm}
-
-\subsection{Constant-Size $O(1)$ BN254 Final Compression (Decider)}
-\label{sec:decider}
-
-\begin{theorem}[Inductive Soundness of $K$-Step Zero-Non-Native $\secp{} \leftrightarrow \secq{}$ Nova Folding]
-\label{thm:nova_ivc_soundness}
-Let $(A, B, C) \in \mathbb{F}^{m \times \ell}$ be the step R1CS matrices on either side of the amicable cycle ($\mathbb{F} = \Fp$ for $F_1$ or $\mathbb{F} = \Fn$ for $F_2$). Suppose $(Z_0, u_0, E_0)$ satisfies the initial Relaxed R1CS invariant $(A Z_0)\circ(B Z_0) = u_0(C Z_0) + E_0$ (with $u_0 = 1, E_0 = 0$), and at each step $i \in \{1, \dots, K\}$ a strict witness $Z_i$ satisfies $(A Z_i)\circ(B Z_i) = C Z_i$ ($u_i = 1, E_i = 0$). Defining the cross-term $T_i = (A Z_{\mathrm{acc}}^{(i-1)})\circ(B Z_i) + (A Z_i)\circ(B Z_{\mathrm{acc}}^{(i-1)}) - u_{\mathrm{acc}}^{(i-1)}(C Z_i) - (C Z_{\mathrm{acc}}^{(i-1)})$ and updating
-\[
-Z_{\mathrm{acc}}^{(i)} = Z_{\mathrm{acc}}^{(i-1)} + r_i Z_i, \qquad
-u_{\mathrm{acc}}^{(i)} = u_{\mathrm{acc}}^{(i-1)} + r_i, \qquad
-E_{\mathrm{acc}}^{(i)} = E_{\mathrm{acc}}^{(i-1)} + r_i T_i
-\]
-for any Fiat--Shamir challenge $r_i \in \mathbb{F}$ guarantees that for all $K \ge 1$, the final accumulator $(Z_{\mathrm{acc}}^{(K)}, u_{\mathrm{acc}}^{(K)}, E_{\mathrm{acc}}^{(K)})$ satisfies Relaxed R1CS:
-\begin{equation}
-\label{eq:nova_inductive}
-\bigl(A Z_{\mathrm{acc}}^{(K)}\bigr)\circ\bigl(B Z_{\mathrm{acc}}^{(K)}\bigr) \;=\; u_{\mathrm{acc}}^{(K)}\bigl(C Z_{\mathrm{acc}}^{(K)}\bigr) + E_{\mathrm{acc}}^{(K)},
-\end{equation}
-and the homomorphically folded Pedersen commitments $(\overline{W}_{\mathrm{acc}}^{(K)}, \overline{E}_{\mathrm{acc}}^{(K)})$ remain valid openings of $(Z_{\mathrm{acc}}^{(K)}, E_{\mathrm{acc}}^{(K)})$ verified in $O(1)$ constraints independent of $K$ by the BN254 Decider.
-\end{theorem}
-\begin{proof}
-We proceed by induction on $i \in \{0, 1, \dots, K\}$. The base case $i = 0$ holds by hypothesis. Assuming $(A Z_{\mathrm{acc}}^{(i-1)})\circ(B Z_{\mathrm{acc}}^{(i-1)}) = u_{\mathrm{acc}}^{(i-1)}(C Z_{\mathrm{acc}}^{(i-1)}) + E_{\mathrm{acc}}^{(i-1)}$ and $(A Z_i)\circ(B Z_i) = C Z_i$, bilinearity of the Hadamard product $\circ$ and linearity of matrix multiplication yield
-\begin{align*}
-\bigl(A(Z_{\mathrm{acc}}^{(i-1)} + r_i Z_i)\bigr)\circ\bigl(B(Z_{\mathrm{acc}}^{(i-1)} + r_i Z_i)\bigr)
-&= (A Z_{\mathrm{acc}}^{(i-1)})\circ(B Z_{\mathrm{acc}}^{(i-1)}) + r_i\bigl[(A Z_{\mathrm{acc}}^{(i-1)})\circ(B Z_i) + (A Z_i)\circ(B Z_{\mathrm{acc}}^{(i-1)})\bigr] \\
-&\quad + r_i^2 (A Z_i)\circ(B Z_i) \\
-&= u_{\mathrm{acc}}^{(i-1)}(C Z_{\mathrm{acc}}^{(i-1)}) + E_{\mathrm{acc}}^{(i-1)} + r_i\bigl[T_i + u_{\mathrm{acc}}^{(i-1)}(C Z_i) + C Z_{\mathrm{acc}}^{(i-1)}\bigr] + r_i^2 (C Z_i) \\
-&= \bigl(u_{\mathrm{acc}}^{(i-1)} + r_i\bigr)\,C\bigl(Z_{\mathrm{acc}}^{(i-1)} + r_i Z_i\bigr) + \bigl(E_{\mathrm{acc}}^{(i-1)} + r_i T_i\bigr) \\
-&= u_{\mathrm{acc}}^{(i)}\bigl(C Z_{\mathrm{acc}}^{(i)}\bigr) + E_{\mathrm{acc}}^{(i)},
-\end{align*}
-establishing~\eqref{eq:nova_inductive} for all $K \ge 1$ (mechanized in \texttt{Lean4Yol1.NovaRelaxedR1CS}). By additive homomorphism of Pedersen commitments over $E_7(\Fp)$ and $E_7(\Fn)$, $\mathrm{Com}(Z_{\mathrm{acc}}^{(i)}) = \mathrm{Com}(Z_{\mathrm{acc}}^{(i-1)}) + [r_i]\mathrm{Com}(Z_i)$ and $\mathrm{Com}(E_{\mathrm{acc}}^{(i)}) = \mathrm{Com}(E_{\mathrm{acc}}^{(i-1)}) + [r_i]\mathrm{Com}(T_i)$ preserve opening validity at every step. Conversely, under the Discrete Logarithm assumption on $\secp{}/\secq{}$ and the Fiat--Shamir heuristic for MiMC-7, a prover who alters any step $i$ (such as injecting a forged signature at step $i=37$) cannot produce a consistent cross-term commitment $\overline{T}_i$ before $r_i$ is sampled, so~\eqref{eq:nova_inductive} fails at the Decider except with negligible probability $\le 2^{-127}$ per step (verified empirically by the 5/5 IVC-64 negative soundness tests in Section~\ref{sec:soundness}). Because the Decider verifies only the single fixed-size final pair $(Z_{\mathrm{acc}}^{(K)}, u_{\mathrm{acc}}^{(K)}, E_{\mathrm{acc}}^{(K)})$ on $\Fp$ and $\Fn$, its BN254 constraint count ($600{,}738$ R1CS / $2{,}090{,}555$ SCS) is strictly $O(1)$ in $K$.
-\end{proof}
-
-Once all $K$ signatures are folded into a single final accumulator pair, we compress the final state into a constant-size pairing-based proof using \texttt{NovaIVCDeciderCircuit} on \texttt{BN254}. Its constraint count---exactly \textbf{600,738 R1CS} (\textbf{2,090,555 SCS})---is \emph{strictly independent of $K$}. Inside BN254, the Decider checks: (i) the 4-row emulated \texttt{Secp256k1Fr} Relaxed R1CS equation, (ii) the 6-row emulated \texttt{Secp256k1Fp} Relaxed R1CS equation, (iii) a 4-base \texttt{sw\_emulated} \secp{} Pedersen error-commitment opening, and (iv) MiMC-7 state-root binding. Figure~\ref{fig:ivc_architecture} illustrates the complete cycle-to-Decider pipeline.
 
 \begin{figure}[t]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  node distance=0.85cm and 1.1cm,
-  box/.style={draw=oursBlue!80!black, fill=oursBlue!6, rounded corners=4pt, thick, align=center, font=\footnotesize, minimum height=1.25cm, inner sep=5pt},
-  secbox/.style={draw=oursTeal!80!black, fill=oursTeal!8, rounded corners=4pt, thick, align=center, font=\footnotesize, minimum height=1.25cm, inner sep=5pt},
-  decbox/.style={draw=accentPurple!85!black, fill=accentPurple!7, rounded corners=4pt, thick, align=center, font=\footnotesize, minimum height=1.35cm, inner sep=6pt},
-  arrow/.style={-{Stealth[length=2.4mm]}, thick, color=black!75},
+  node distance=0.8cm and 1.0cm,
+  box/.style={draw=oursBlue!80!black, fill=oursBlue!6, rounded corners=4pt, thick, align=center, font=\footnotesize, minimum height=1.2cm, inner sep=5pt},
+  secbox/.style={draw=oursTeal!80!black, fill=oursTeal!8, rounded corners=4pt, thick, align=center, font=\footnotesize, minimum height=1.2cm, inner sep=5pt},
+  decbox/.style={draw=accentPurple!85!black, fill=accentPurple!7, rounded corners=4pt, thick, align=center, font=\footnotesize, minimum height=1.3cm, inner sep=6pt},
+  arrow/.style={-{Stealth[length=2.2mm]}, thick, color=black!75},
   labeltext/.style={font=\scriptsize\itshape, color=black!75}
 ]
-
-% Input signatures
 \node[draw=black!50, fill=lightBg, rounded corners=3pt, align=center, font=\footnotesize, inner sep=5pt] (sigs)
-  {\textbf{Real \secp{} ECDSA Stream}\\$\{(\mathrm{PK}_i, z_i, r_i, s_i)\}_{i=1}^{K}$\\($K = 16$ or $K = 64$)};
-
-% Primary F1
-\node[box, right=1.15cm of sigs, yshift=0.95cm, text width=4.35cm] (f1)
-  {\textbf{Primary Circuit $F_1$ (Native $\Fp$)}\\
-   6D \secp{} ECDSA + MiMC-7\\
-   $E_{\mathrm{secp}}(\Fp)$ 128-bit ELM Fold\\
-   \textbf{7,776 R1CS} $|$ \textbf{18,785 SCS} $|$ \textbf{0 Non-Native}};
-
-% Secondary F2
-\node[secbox, right=1.15cm of sigs, yshift=-0.95cm, text width=4.35cm] (f2)
-  {\textbf{Secondary Circuit $F_2$ (Native $\Fn$)}\\
-   4-R1CS Zero-Inv.\ Scalar + MiMC-7\\
-   $E_{\mathrm{secq}}(\Fn)$ 128-bit ELM Fold\\
-   \textbf{3,828 R1CS} $|$ \textbf{7,621 SCS} $|$ \textbf{0 Non-Native}};
-
-% Cycle container
+  {\textbf{Real \secp{} Stream}\\$\{(\mathrm{PK}_i, z_i, r_i, s_i)\}_{i=1}^{K}$\\($K = 16$ or $64$)};
+\node[box, right=1.05cm of sigs, yshift=0.9cm, text width=4.2cm] (f1)
+  {\textbf{Primary $F_1$ (Native $\Fp$)}\\
+   6D ECDSA + MiMC-7 + $E_7(\Fp)$ Fold\\
+   \textbf{7,776 R1CS} $|$ 18,785 SCS $|$ 0 Non-Native};
+\node[secbox, right=1.05cm of sigs, yshift=-0.9cm, text width=4.2cm] (f2)
+  {\textbf{Secondary $F_2$ (Native $\Fn$)}\\
+   4-R1CS Scalar + MiMC-7 + $E_7(\Fn)$ Fold\\
+   \textbf{3,828 R1CS} $|$ 7,621 SCS $|$ 0 Non-Native};
 \begin{scope}[on background layer]
-  \node[draw=black!35, dashed, rounded corners=6pt, fill=black!2, inner sep=8pt, fit=(f1)(f2), label={[font=\scriptsize\bfseries, yshift=2pt]above:{Zero-Non-Native Amicable 2-Cycle (\secp{} $\leftrightarrow$ \secq{}): $34.24\,\mathrm{ms/sig}$ Fold + $6.79\,\mathrm{ms/sig}$ Solve}}] (cycle) {};
+  \node[draw=black!35, dashed, rounded corners=6pt, fill=black!2, inner sep=7pt, fit=(f1)(f2), label={[font=\scriptsize\bfseries, yshift=2pt]above:{Amicable 2-Cycle (\secp{} $\leftrightarrow$ \secq{}): $34.24\,\mathrm{ms/sig}$ Fold + $6.79\,\mathrm{ms/sig}$ Solve}}] (cycle) {};
 \end{scope}
-
-% Decider
-\node[decbox, right=1.25cm of cycle, text width=3.95cm] (dec)
+\node[decbox, right=1.1cm of cycle, text width=3.85cm] (dec)
   {\textbf{$O(1)$ BN254 Decider}\\
    Emul.\ $\Fp$/$\Fn$ Relaxed R1CS\\
    + \texttt{sw\_emulated} Pedersen\\
-   \textbf{600,738 R1CS} $|$ \textbf{2.09M SCS}\\
-   Groth16: \textbf{196 B, 2.00 ms Ver.}\\
-   Plonk KZG: \textbf{584 B, 1.52 ms Ver.}};
-
-% Arrows
-\draw[arrow] (sigs.east) -- ++(0.35,0) |- (f1.west);
-\draw[arrow] (sigs.east) -- ++(0.35,0) |- (f2.west);
-
-% Folding cycle arrows between F1 and F2
-\draw[arrow, bend left=22, color=oursBlue!80!black] (f1.south east) to node[right, labeltext, xshift=-1pt] {$U_1, T_{\Fp}, r$} (f2.north east);
-\draw[arrow, bend left=22, color=oursTeal!80!black] (f2.north west) to node[left, labeltext, xshift=1pt] {$U_2, T_{\Fn}, r'$} (f1.south west);
-
-% Arrow to Decider
-\draw[arrow, line width=1.1pt, color=accentPurple!85!black] (cycle.east) -- node[above, labeltext, align=center] {Final Acc.\\$(Z, u, E)$} (dec.west);
-
+   \textbf{600,738 R1CS} $|$ 2.09M SCS\\
+   Groth16: 196\,B, \textbf{2.00\,ms} Ver.};
+\draw[arrow] (sigs.east) -- ++(0.3,0) |- (f1.west);
+\draw[arrow] (sigs.east) -- ++(0.3,0) |- (f2.west);
+\draw[arrow, bend left=20, color=oursBlue!80!black] (f1.south east) to node[right, labeltext] {$U_1, T_p, r$} (f2.north east);
+\draw[arrow, bend left=20, color=oursTeal!80!black] (f2.north west) to node[left, labeltext] {$U_2, T_n, r'$} (f1.south west);
+\draw[arrow, line width=1.1pt, color=accentPurple!85!black] (cycle.east) -- node[above, labeltext, align=center] {Final Acc.} (dec.west);
 \end{tikzpicture}%
 }
-\caption{Zero-non-native $\secp{} \leftrightarrow \secq{}$ Nova IVC architecture feeding into the $K$-independent $O(1)$ BN254 Decider. All per-signature ECDSA verification and Relaxed-R1CS folding run natively in $\Fp$ and $\Fn$ at constant $41.03\,\mathrm{ms/sig}$ ($34.24\,\mathrm{ms}$ fold + $6.79\,\mathrm{ms}$ solve for $K=64$); only a single $O(1)$ Decider wraps the final accumulator onto BN254.}
+\caption{Dual-curve $\secp{} \leftrightarrow \secq{}$ Nova IVC pipeline compressing $K$ authentic \secp{} ECDSA signatures into a single $O(1)$ BN254 pairing proof.}
 \label{fig:ivc_architecture}
 \end{figure}
 
-\subsection{Scaling Results: $K=16$ vs.\ $K=64$ Real ECDSA Chains}
+\subsection{Wall-Clock Benchmarks on Identical Hardware}
 \label{sec:ivc_results}
 
-Table~\ref{tab:ivc_bench} presents exact wall-clock timings on Apple Silicon \texttt{arm64}. Per-signature folding time remains strictly constant ($35.07\,\mathrm{ms/sig}$ at $K=16$ vs.\ \textbf{34.24\,ms/sig} at $K=64$), and full $F_1+F_2$ R1CS solver time improves slightly with cache warmth ($7.40 \to 6.79\,\mathrm{ms/sig}$). Including the $O(1)$ Groth16 Decider ($2{,}783.18\,\mathrm{ms}$ Prove, \textbf{2.00\,ms} Verify, $196\,\mathrm{B}$ proof), the entire 64-signature pipeline completes in \textbf{5,409.22\,ms} (\textbf{5.41\,s}, or $84.5\,\mathrm{ms/sig}$ amortized!). With the Plonk KZG Decider ($2{,}090{,}555$ SCS, $584\,\mathrm{B}$ proof), verification drops to \textbf{1.52\,ms} ($31.16\,\mathrm{s}$ end-to-end).
+All measurements were collected on Apple Silicon \texttt{arm64} (10 CPU cores, \texttt{Go 1.27.4}, \gnark{} \texttt{v0.16.5}). Table~\ref{tab:bn254_apples} compares genuine \secp{} ECDSA verification onto BN254 between official \gnark{} emulation and our Nova IVC + Decider pipeline.
 
 \begin{table}[t]
 \centering
-\caption{End-to-end $\secp{} \leftrightarrow \secq{}$ Nova IVC + $O(1)$ BN254 Decider wall-clock benchmarks for $K=16$ and $K=64$ real \secp{} ECDSA signatures (\gnark{} \texttt{v0.16.5}, \texttt{arm64}).}
-\label{tab:ivc_bench}
+\caption{Apples-to-apples BN254 verification of $K$ genuine \secp{} ECDSA signatures (\gnark{} \texttt{v0.16.5}, Apple Silicon \texttt{arm64}).}
+\label{tab:bn254_apples}
 \small
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}lrrl@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Metric & $K = 16$ Sigs & $K = 64$ Sigs & Scaling Behavior \\
+Batch Size & Official \gnark{} BN254 R1CS & Official \gnark{} Groth16 Prove & Ours: BN254 Decider R1CS & Ours: End-to-End Groth16 \\
 \midrule
-Folding + Cross-Term $T$ + Pedersen Total & 561.09\,ms & 2,191.63\,ms & Linear $O(K)$ \\
-\textbf{Folding Latency per Signature} & \textbf{35.07\,ms/sig} & \textbf{34.24\,ms/sig} & \textbf{Constant $O(1)$/sig} \\
-Full $F_1 + F_2$ Native R1CS Solver Total & 118.37\,ms & 434.40\,ms & Linear $O(K)$ \\
-Full $F_1 + F_2$ Solver Latency per Signature & 7.40\,ms/sig & 6.79\,ms/sig & Constant $O(1)$/sig \\
-Total IVC Step Time (Fold + Solve) & 679.46\,ms & 2,626.03\,ms & $41.03\,\mathrm{ms/sig}$ ($K=64$) \\
-\midrule
-Decider Groth16 Constraints / Proof Size & 600,738 R1CS / 196\,B & 600,738 R1CS / 196\,B & Strictly Constant $O(1)$ \\
-Decider Groth16 Prove / \textbf{Verify} & 2,570.04\,ms / \textbf{2.00\,ms} & 2,783.18\,ms / \textbf{2.00\,ms} & \textbf{Constant $\approx 2.00\,\mathrm{ms}$} \\
-\textbf{End-to-End Total (IVC + Groth16 Decider)} & \textbf{3,249.50\,ms} & \textbf{5,409.22\,ms (5.41\,s)} & \textbf{84.5\,ms/sig} ($K=64$) \\
-\midrule
-Decider Plonk KZG Constraints / Proof Size & 2,090,555 SCS / 584\,B & 2,090,555 SCS / 584\,B & Strictly Constant $O(1)$ \\
-Decider Plonk KZG Prove / \textbf{Verify} & 20,115.03\,ms / \textbf{1.57\,ms} & 28,528.98\,ms / \textbf{1.52\,ms} & \textbf{Constant $\approx 1.52\,\mathrm{ms}$} \\
-End-to-End Total (IVC + Plonk KZG Decider) & 20,794.48\,ms & 31,155.01\,ms & Universal SRS ($O(1)$) \\
+$K = 1$ & \textbf{183,544} & \textbf{1.08--1.34\,s} & 600,738 ($O(1)$) & ${\approx}\,2.61\,\mathrm{s}$ (single-sig overhead) \\
+$K = 4$ & 657,845 & 2.62--3.01\,s & \textbf{600,738} ($O(1)$) & Break-even ($K = 4$) \\
+$K = 16$ & 2,434,328 & 13.23\,s (17.68\,GB RAM) & \textbf{600,738} ($4.05\times$ smaller) & \textbf{3.25\,s} ($4.07\times$ faster, 2.00\,ms Ver.) \\
+$K = 64$ & ${\approx}\,9.6\times 10^6$ (linear) & ${\approx}\,53\,\mathrm{s}$ (est.) & \textbf{600,738} ($O(1)$) & \textbf{5.41\,s} (84.5\,ms/sig, 2.00\,ms Ver.) \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table}
 
-\section{Machine-Checked Formal Verification in Lean~4.36.0}
+Per-signature folding latency stays constant at $35.07\,\mathrm{ms/sig}$ ($K=16$) and $34.24\,\mathrm{ms/sig}$ ($K=64$), with native $F_1 + F_2$ solving at $6.79\,\mathrm{ms/sig}$. At $K=64$, the Groth16 Decider takes $2.78\,\mathrm{s}$ to prove ($196\,\mathrm{B}$ proof, $2.00\,\mathrm{ms}$ Verify), giving $5.41\,\mathrm{s}$ total end-to-end latency. Using the Plonk KZG Decider ($2{,}090{,}555$ SCS, $584\,\mathrm{B}$ proof), verification drops to $1.52\,\mathrm{ms}$ ($31.16\,\mathrm{s}$ end-to-end with universal SRS).
+
+\section{Formal Verification in Lean~4 and Negative Soundness Testing}
 \label{sec:lean4}
 
-Algebraic zk-SNARK optimizations are notoriously subtle: an overlooked edge case in norm dominance, a sign flip in Karatsuba recombination, or an off-by-one error in cross-term folding can silently introduce a soundness vulnerability. To elevate mathematical assurance beyond pen-and-paper arguments, we mechanized all three algebraic pillars in \textbf{standalone, Mathlib-free \texttt{Lean~4.36.0}}~\cite{moura2021lean4}. Avoiding external Mathlib dependencies makes the proof artifact completely self-contained, auditable in $\approx 2\,\mathrm{seconds}$ via \texttt{lake build}, and immune to library version drift.
-
-Our package (\texttt{artifact/lean4/Lean4Yol1/}) contains \textbf{25 kernel-checked theorems} organized into four modules, audited by \texttt{AxiomAudit.lean} via Lean's built-in \texttt{\#print axioms} command, confirming \textbf{0~\texttt{sorry}} and \textbf{0~custom axioms} (every theorem depends solely on standard Lean core axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}, or zero axioms for pure computational proofs):
-
-\begin{enumerate}[leftmargin=*]
-  \item \textbf{\texttt{MixedEisensteinTower.lean} (12 audited theorems):} Defines $\Zomega$ multiplication and norm matching \gnark{}'s \texttt{zMul}, proves multiplicativity (\texttt{norm\_mul}), completeness of the $24$ non-zero Radix-5 digits and $36$ non-zero $\pi_{37}$ digits, the pure integer weighted triangle identity $12\Norm(u) + 4\Norm(v) - 3\Norm(u+v) = \Norm(3u-v) \ge 0$, inductive prefix and 46-step $\pi_{37}$ fold invariants, upper-tower collision-freedom, global no-wrap soundness against \secp{}'s order $n$, exact constraint budgets ($451$ and $455$ R1CS), global leaf optimality at $m=3$ (Lemma~\ref{lem:m3_opt}), and the model-exact \textbf{444-R1CS pigeonhole lower bound} (Theorem~\ref{thm:pigeonhole}).
-  \item \textbf{\texttt{KaratsubaDivisorELM.lean} (7 audited theorems):} Proves the 3-multiplication Karatsuba identity (\texttt{karatsuba\_cross\_identity}), bidirectional ($\iff$) equivalence between our 6-R1CS compressed principal-divisor equations and the original 10-R1CS equations over both $\mathbb{Z}$ and arbitrary prime moduli $p$, bidirectional correspondence with the elliptic-curve tangent differential~\eqref{eq:curve_logderiv} at both $(x_0, \pm y)$, algebraic slope and on-curve correctness of the 6-R1CS ELM double-and-add gadget (\texttt{elm6\_slope\_and\_on\_curve}), and the exact R1CS savings audit ($1{,}519$ and $2{,}852$ R1CS).
-  \item \textbf{\texttt{NovaRelaxedR1CS.lean} (6 audited theorems):} Defines arbitrary-dimension ($m \times n$) dot products and matrix-vector products, proves exact folding linearity (\texttt{dot\_vecFold}, \texttt{matVec\_vecFold}), proves the general Nova Relaxed-R1CS folding homomorphism for any $(Z_1, u_1, E_1)$ and $(Z_2, u_2, E_2)$, specializes to strict step instances ($u_2=1, E_2=0 \implies E_{\mathrm{fold}} = E_1 + r T$), lifts preservation to arbitrary prime fields $\Fp, \Fn$, and establishes inductive soundness for \emph{arbitrary $K$-step IVC chains} (\texttt{nova\_k\_step\_ivc\_chain\_soundness}, covering $K=16$ and $K=64$).
-  \item \textbf{\texttt{AxiomAudit.lean}:} Runs \texttt{\#print axioms} over all 25 theorems at compile time so any accidental \texttt{sorryAx} or extra axiom is immediately caught by \texttt{lake build}.
-\end{enumerate}
-
-Table~\ref{tab:lean_theorems} summarizes all 25 audited theorems and their kernel axiom footprints, and Listing~\ref{lst:lean_nova} shows the exact Lean~4 statement of the general Nova folding homomorphism.
-
-\begin{lstlisting}[caption={Excerpt from \texttt{NovaRelaxedR1CS.lean}: kernel-checked general-dimension Nova folding homomorphism (0~\texttt{sorry}, standard core axioms only).},label={lst:lean_nova}]
-theorem nova_relaxed_r1cs_folding_homomorphism {m n : Nat}
-    (A B C : Fin m -> Fin n -> Int)
-    (Z1 Z2 : Fin n -> Int) (u1 u2 r : Int) (E1 E2 : Fin m -> Int)
-    (h1 : SatisfiesRelaxedR1CS A B C Z1 u1 E1)
-    (h2 : SatisfiesRelaxedR1CS A B C Z2 u2 E2) :
-    SatisfiesRelaxedR1CS A B C
-      (vecFold Z1 Z2 r) (u1 + r * u2)
-      (errFold E1 (crossTerm A B C Z1 Z2 u1 u2) E2 r) := by
-  intro i
-  have hA := matVec_vecFold A Z1 Z2 r i
-  have hB := matVec_vecFold B Z1 Z2 r i
-  have hC := matVec_vecFold C Z1 Z2 r i
-  have hi1 := h1 i; have hi2 := h2 i
-  rw [hA, hB, hC]; unfold errFold crossTerm; grind
-\end{lstlisting}
+To verify that algebraic circuit reductions introduce no edge-case soundness bugs, we mechanized the core algebraic lemmas in standalone, Mathlib-free \texttt{Lean~4.36.0}~\cite{moura2021lean4} (\texttt{lean4/Secp256k1Zk/}, compiling in ${\approx}\,2\,\mathrm{s}$ via \texttt{lake build}). All $25$ theorems pass compile-time \texttt{\#print axioms} auditing in \texttt{AxiomAudit.lean} with $0$~\texttt{sorry} and $0$ custom axioms (Table~\ref{tab:lean_summary}).
 
 \begin{table}[t]
 \centering
-\caption{Summary of all 25 machine-checked theorems in \texttt{Lean~4.36.0} (\texttt{artifact/lean4/}, Mathlib-free, 0~\texttt{sorry}, 0~custom axioms). ``Std.'' denotes \texttt{\{propext, Classical.choice, Quot.sound\}}; ``$\emptyset$'' denotes zero axioms.}
-\label{tab:lean_theorems}
-\scriptsize
+\caption{Summary of the 25 kernel-checked theorems in standalone \texttt{Lean~4.36.0} (\texttt{lean4/Secp256k1Zk/}, $0$~\texttt{sorry}, $0$ custom axioms).}
+\label{tab:lean_summary}
+\small
 \begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}lllc@{}}
+\begin{tabular}{@{}lrl@{}}
 \toprule
-Module & Theorem Identifier & Formal Mathematical Guarantee & Axioms \\
+Module & Theorems & Verified Properties \\
 \midrule
-\multirow{12}{*}{\texttt{MixedEisensteinTower}}
-  & \texttt{ZOmega.norm\_mul} & Multiplicativity $\Norm(xy) = \Norm(x)\Norm(y)$ in $\Zomega$ & Std. \\
-  & \texttt{ZOmega.collision\_free\_of\_norm\_lt} & $\Norm(x) < \Norm(y) \implies x \neq \pm y$ & Std. \\
-  & \texttt{radix5\_digits\_complete\_nonzero\_residues} & 24 non-zero classes mod $5$, $1 \le \Norm(d) \le 7$ & Std. \\
-  & \texttt{pi37\_digits\_complete\_nonzero\_residues} & 36 non-zero classes mod $\pi_{37}$, $1 \le \Norm(d) \le 9$ & Std. \\
-  & \texttt{radix5\_prefix\_collision\_free\_and\_bound} & 3-leaf Radix-5 prefix collision-free + norm bound & Std. \\
-  & \texttt{pi37\_tower\_step\_collision\_free\_and\_preserve} & Single $\pi_{37}$ step collision-free + invariant & Std. \\
-  & \texttt{pi37\_tower\_fold\_invariant} & 46-step inductive $\pi_{37}$ lower-tower invariant & Std. \\
-  & \texttt{mixed\_tower\_hi\_collision\_free} & Upper leaves ($j=49,50$) collision-free & Std. \\
-  & \texttt{mixed\_tower\_global\_nowrap\_secp256k1} & Global no-wrap norm dominance against \secp{} $n$ & $\emptyset$ \\
-  & \texttt{mixed\_pi37\_radix5\_r1cs\_exact} & Exact budget $451$ ($d\neq 0$) / $455$ (full) R1CS & $\emptyset$ \\
-  & \texttt{leaf\_efficiency\_optimal\_at\_m3} & $\forall m \ge 1,\; (12m)^9 \le 36^{m+6}$ (Lemma~\ref{lem:m3_opt}) & Std. \\
-  & \texttt{pigeonhole\_r1cs\_lower\_bound\_444} & Model-exact $C_{\mathrm{total}} \ge 444$ R1CS (Thm.~\ref{thm:pigeonhole}) & Std. \\
-\midrule
-\multirow{7}{*}{\texttt{KaratsubaDivisorELM}}
-  & \texttt{karatsuba\_cross\_identity} & $(u+v)(s_1-s_0) + us_0 - vs_1 = us_1 - vs_0$ & Std. \\
-  & \texttt{divisor\_log\_deriv\_opt\_iff\_orig} & 6-R1CS $\iff$ 10-R1CS divisor equations over $\mathbb{Z}$ & Std. \\
-  & \texttt{divisor\_log\_deriv\_opt\_iff\_orig\_mod} & 6-R1CS $\iff$ 10-R1CS congruence mod any prime $p$ & Std. \\
-  & \texttt{divisor\_opt\_implies\_curve\_log\_deriv} & 6-R1CS $\implies$ tangent differential at $(x_0,\pm y)$ & Std. \\
-  & \texttt{curve\_log\_deriv\_both\_signs\_implies\_divisor\_opt} & Tangent diff.\ at $(x_0,\pm y)$ $\implies$ 6-R1CS & Std. \\
-  & \texttt{elm6\_slope\_and\_on\_curve} & 6-R1CS ELM $2A+S=(A+S)+A$ algebraic soundness & Std. \\
-  & \texttt{karatsuba\_elm\_r1cs\_savings\_audit} & Exact $1{,}519$ var-base and $2{,}852$ ECDSA budget & $\emptyset$ \\
-\midrule
-\multirow{6}{*}{\texttt{NovaRelaxedR1CS}}
-  & \texttt{dot\_vecFold} & Arbitrary-dimension dot-product linearity & Std. \\
-  & \texttt{matVec\_vecFold} & $M(Z_1 + r Z_2) = MZ_1 + r(MZ_2)$ for $m \times n$ & Std. \\
-  & \texttt{nova\_relaxed\_r1cs\_folding\_homomorphism} & General Relaxed-R1CS folding ($E_1 + rT + r^2 E_2$) & Std. \\
-  & \texttt{nova\_folding\_strict\_instance} & Strict step ($u_2=1, E_2=0 \implies E_{\mathrm{fold}} = E_1 + rT$) & Std. \\
-  & \texttt{nova\_relaxed\_r1cs\_folding\_mod} & Modular folding preservation over any $\Fp, \Fn$ & Std. \\
-  & \texttt{nova\_k\_step\_ivc\_chain\_soundness} & Arbitrary $K$-step IVC inductive soundness ($K=16,64$) & Std. \\
+\texttt{MixedEisensteinTower.lean} & 12 & $\Zomega$ norm multiplicativity, Radix-5 \& $\pi_{37}$ digit completeness, weighted triangle identity, \\
+ & & 46-step inductive collision-freedom, no-wrap vs.\ \secp{} $n$, exact 451/455 budget, Lemma~\ref{lem:m3_opt}, Thm.~\ref{thm:pigeonhole} \\
+\texttt{KaratsubaDivisorELM.lean} & 7 & Karatsuba cross-term identity, bidirectional $6 \leftrightarrow 10$ R1CS equivalence over $\mathbb{Z}$ and $\bmod\,p$, \\
+ & & equivalence to~\eqref{eq:curve_logderiv} at $(x_0,\pm y)$, ELM-6 slope/on-curve soundness, 1,519/2,852 budget audit \\
+\texttt{NovaRelaxedR1CS.lean} & 6 & Arbitrary-dimension matrix-vector folding linearity, Relaxed-R1CS homomorphism, strict-step specialization, \\
+ & & modular preservation over $\Fp/\Fn$, inductive $K$-step IVC chain soundness \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table}
 
-\section{Experimental Evaluation: Real \texttt{gnark v0.16.5} Groth16 and Plonk KZG Benchmarks}
-\label{sec:eval}
+In addition to kernel proofs, our CI suite (\texttt{gnark/ci\_verify\_test.go}, running in ${\approx}\,24\,\mathrm{s}$) compiles and checks all exact constraint counts, solves genuine \secp{} witnesses directly over \texttt{ecc.SECP256K1.BaseField()}, and confirms rejection of concrete soundness attacks: (i) forged leaf point in the 451-R1CS tower, (ii) forged ECDSA signature $s+1$, (iii) tampered Karatsuba divisor witness $U(x_0)+1$, (iv) tampered message hash $z+1$, and (v) corrupting the 37th signature ($s_{37}+1$ or $z_{37}+1$) in a 64-signature Nova IVC chain, which fails at step 37.
 
-All benchmarks were executed on an Apple Silicon \texttt{arm64} machine (10 CPU cores) running \texttt{Go 1.27.4} and official \texttt{consensys/gnark v0.16.5}. Every reported row runs full \texttt{Compile}, \texttt{Setup} (plus KZG SRS generation via \texttt{unsafekzg.NewSRS} for Plonk), cryptographic \texttt{Prove}, and \texttt{Verify}, recording wall-clock milliseconds, serialized proof bytes, and cumulative Go heap allocations (\texttt{peak\_alloc\_mb}).
+\section{Limitations, Scope, and Conclusion}
+\label{sec:limitations}
 
-We report two distinct, independently verified experimental suites:
-\begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Suite~A (Extended Groth16 Scaling, $M=1,4,8,16$):} Full Groth16 sweep across all fixed-base, variable-base, single ECDSA, and batch ECDSA circuits up to $M=16$ signatures ($489.06\,\mathrm{s}$ total verification run).
-  \item \textbf{Suite~B (Head-to-Head Groth16 vs.\ Plonk KZG):} Direct side-by-side comparison of \texttt{r1cs.NewBuilder} (Groth16) and \texttt{scs.NewBuilder} (Plonk KZG) on the same circuits ($M=1$ and $M=4$).
-\end{itemize}
-Reporting both suites transparently avoids cherry-picking: minor single-run jitter explains why single public ECDSA Groth16 Prove achieves $24.34\times$ ($44.24\,\mathrm{ms}$ vs.\ $1{,}076.72\,\mathrm{ms}$) in Suite~A and $37.99\times$ ($35.18\,\mathrm{ms}$ vs.\ $1{,}336.47\,\mathrm{ms}$) in Suite~B.
-
-\subsection{Head-to-Head Groth16 vs.\ Plonk KZG Results (Suite~B)}
-\label{sec:plonk_vs_g16}
-
-Table~\ref{tab:plonk_groth16} presents the side-by-side BN254 Groth16 and Plonk KZG benchmarks, and Figure~\ref{fig:r1cs_scs_prove} visualizes the constraint and prove-time reductions on a logarithmic scale. Notice a striking finding: \textbf{our algebraic circuits benefit even more dramatically under Plonk KZG than under Groth16!}
-\begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Single ECDSA ($M=1$, Public 256-Bit vs.\ Official \gnark{}):} In Plonk KZG, BN254 SCS gates shrink by \textbf{60.76$\times$} ($687{,}271 \to 11{,}312$; \textbf{61.98$\times$} in native \secp{} at $11{,}089$ SCS), Plonk Prove accelerates by \textbf{91.67$\times$} ($20{,}106.95\,\mathrm{ms} \to 219.35\,\mathrm{ms}$), and prover memory drops by \textbf{103.26$\times$} ($5{,}432.9\,\mathrm{MB} \to 52.6\,\mathrm{MB}$) with \textbf{1.72\,ms} verification. Because KZG FFT domains round up to powers of two and emulated multi-limb arithmetic exhibits a steeper SCS/R1CS fan-in penalty ($3.74\times$ vs.\ $2.85\times$), eliminating non-native limbs unlocks super-linear Plonk speedups. In Groth16, proving accelerates by \textbf{37.99$\times$} ($1{,}336.47\,\mathrm{ms} \to 35.18\,\mathrm{ms}$).
-  \item \textbf{Batch ECDSA ($M=4$ vs.\ Official \gnark{}):} In Plonk KZG, SCS gates drop by \textbf{47.49$\times$} ($2{,}369{,}072 \to 49{,}889$), Prove runs \textbf{65.53$\times$} faster ($60{,}646.08\,\mathrm{ms} \to 925.44\,\mathrm{ms}$), memory drops \textbf{25.87$\times$} ($16.31\,\mathrm{GB} \to 630.2\,\mathrm{MB}$), and Verify takes only \textbf{1.54\,ms}. In Groth16, R1CS drops $36.76\times$ ($657{,}845 \to 17{,}894$) and Prove runs \textbf{19.24$\times$} faster ($3{,}013.39\,\mathrm{ms} \to 156.65\,\mathrm{ms}$).
-  \item \textbf{Zero-Committer Advantage:} In Groth16, \texttt{varbase\_opt\_zero\_committer\_elm} ($2{,}052$ BN254 R1CS, $0$ Pedersen commitments) proves in \textbf{14.73\,ms} and verifies in \textbf{0.99\,ms} ($164\,\mathrm{B}$ proof), outperforming the smaller committed divisor circuit (\texttt{varbase\_opt\_core}, $1{,}519$ R1CS, $19.42\,\mathrm{ms}$ Prove, $1.97\,\mathrm{ms}$ Verify, $196\,\mathrm{B}$).
-\end{itemize}
-
-\begin{table}[t]
-\centering
-\caption{Suite~B: Head-to-head real \texttt{BN254} Groth16 vs.\ Plonk KZG (\texttt{gnark v0.16.5}, \texttt{arm64}, 10~CPU). Note: \texttt{SRS ms} $\approx 0.04\,\mathrm{ms}$ when the KZG test SRS cache is reused at the same power-of-two domain size.}
-\label{tab:plonk_groth16}
-\scriptsize
-\begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}llrrrrrrrr@{}}
-\toprule
-Circuit & Backend & Constr. & Comp.\ (ms) & SRS (ms) & Setup (ms) & \textbf{Prove (ms)} & \textbf{Ver.\ (ms)} & Proof (B) & Mem (MB) \\
-\midrule
-\texttt{fixed\_mixed\_pi37\_nz} & Groth16 & 451 R1CS & 0.82 & --- & 39.04 & \textbf{6.98} & \textbf{0.98} & 164 & 5.5 \\
-\texttt{fixed\_mixed\_pi37\_nz} & Plonk KZG & 1,199 SCS & 0.53 & 60.88 & 16.03 & \textbf{39.48} & \textbf{1.52} & 520 & 13.4 \\
-\texttt{varbase\_opt\_core} & Groth16 & 1,519 R1CS & 3.07 & --- & 139.47 & \textbf{19.42} & \textbf{1.97} & 196 & 12.0 \\
-\texttt{varbase\_opt\_core} & Plonk KZG & 3,943 SCS & 1.59 & 89.31 & 28.46 & \textbf{87.49} & \textbf{1.69} & 584 & 23.1 \\
-\texttt{varbase\_zero\_comm\_elm} & Groth16 & 2,052 R1CS & 6.30 & --- & 126.71 & \textbf{14.73} & \textbf{0.99} & 164 & 18.6 \\
-\texttt{varbase\_zero\_comm\_elm} & Plonk KZG & 5,248 SCS & 1.98 & 155.86 & 44.20 & \textbf{122.63} & \textbf{1.55} & 520 & 35.5 \\
-\texttt{ecdsa\_opt\_6d\_core} & Groth16 & 2,852 R1CS & 10.49 & --- & 288.83 & \textbf{30.27} & \textbf{1.84} & 196 & 34.3 \\
-\texttt{ecdsa\_opt\_6d\_core} & Plonk KZG & 9,047 SCS & 4.40 & 308.95 & 65.57 & \textbf{225.95} & \textbf{1.50} & 584 & 66.4 \\
-\texttt{ecdsa\_opt\_6d\_pub256} & Groth16 & 4,101 R1CS & 12.36 & --- & 344.11 & \textbf{35.18} & \textbf{2.14} & 196 & 41.9 \\
-\texttt{ecdsa\_opt\_6d\_pub256} & Plonk KZG & 11,312 SCS & 4.86 & 0.04 & 73.99 & \textbf{219.35} & \textbf{1.72} & 584 & 52.6 \\
-\texttt{batch\_ecdsa\_opt\_M4} & Groth16 & 17,894 R1CS & 53.17 & --- & 1,323.32 & \textbf{156.65} & \textbf{2.58} & 260 & 227.0 \\
-\texttt{batch\_ecdsa\_opt\_M4} & Plonk KZG & 49,889 SCS & 19.62 & 1,173.29 & 226.28 & \textbf{925.44} & \textbf{1.54} & 712 & 630.2 \\
-\midrule
-\texttt{official\_gnark\_M1} & Groth16 & 183,544 R1CS & 389.42 & --- & 18,628.07 & 1,336.47 & 2.67 & 196 & 1,515.3 \\
-\texttt{official\_gnark\_M1} & Plonk KZG & 687,271 SCS & 380.04 & 37,546.54 & 3,870.76 & 20,106.95 & 2.08 & 584 & 5,432.9 \\
-\texttt{official\_gnark\_M4} & Groth16 & 657,845 R1CS & 2,265.50 & --- & 91,860.68 & 3,013.39 & 1.93 & 196 & 5,216.5 \\
-\texttt{official\_gnark\_M4} & Plonk KZG & 2,369,072 SCS & 1,196.96 & 77,963.20 & 21,604.49 & 60,646.08 & 1.86 & 584 & 16,305.9 \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}
-\begin{axis}[
-  name=ax1,
-  ybar=2pt,
-  bar width=9pt,
-  width=0.49\textwidth,
-  height=5.6cm,
-  ymode=log,
-  ymin=1000, ymax=5000000,
-  ylabel={Constraints (log scale)},
-  title={\textbf{(a) Constraint Count: R1CS \& Plonk SCS}},
-  title style={font=\footnotesize},
-  label style={font=\footnotesize},
-  tick label style={font=\scriptsize},
-  symbolic x coords={M1R, M1S, M4R, M4S},
-  xtick=data,
-  xticklabels={{ECDSA $M{=}1$ (R1CS)}, {ECDSA $M{=}1$ (SCS)}, {Batch $M{=}4$ (R1CS)}, {Batch $M{=}4$ (SCS)}},
-  x tick label style={rotate=18, anchor=east},
-  enlarge x limits=0.22,
-  ymajorgrids=true,
-  grid style={dashed, gray!35},
-  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, fill=white, draw=black!25}
-]
-\addplot[fill=oursBlue!85, draw=oursBlue!90!black] coordinates {
-  (M1R, 4101)
-  (M1S, 11312)
-  (M4R, 17894)
-  (M4S, 49889)
-};
-\addplot[fill=baseRed!80, draw=baseRed!90!black] coordinates {
-  (M1R, 183544)
-  (M1S, 687271)
-  (M4R, 657845)
-  (M4S, 2369072)
-};
-\legend{Ours (BN254/Grumpkin), Official \gnark{}}
-\end{axis}
-
-\begin{axis}[
-  name=ax2,
-  at={($(ax1.east)+(1.35cm,0)$)},
-  anchor=west,
-  ybar=2pt,
-  bar width=9pt,
-  width=0.49\textwidth,
-  height=5.6cm,
-  ymode=log,
-  ymin=10, ymax=150000,
-  ylabel={Prove Time in ms (log scale)},
-  title={\textbf{(b) Real BN254 Prove Latency (ms)}},
-  title style={font=\footnotesize},
-  label style={font=\footnotesize},
-  tick label style={font=\scriptsize},
-  symbolic x coords={M1G, M1P, M4G, M4P},
-  xtick=data,
-  xticklabels={{$M{=}1$ Groth16}, {$M{=}1$ Plonk}, {$M{=}4$ Groth16}, {$M{=}4$ Plonk}},
-  x tick label style={rotate=18, anchor=east},
-  enlarge x limits=0.22,
-  ymajorgrids=true,
-  grid style={dashed, gray!35},
-  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, fill=white, draw=black!25}
-]
-\addplot[fill=oursTeal!85, draw=oursTeal!90!black] coordinates {
-  (M1G, 35.18)
-  (M1P, 219.35)
-  (M4G, 156.65)
-  (M4P, 925.44)
-};
-\addplot[fill=baseOrange!85, draw=baseOrange!90!black] coordinates {
-  (M1G, 1336.47)
-  (M1P, 20106.95)
-  (M4G, 3013.39)
-  (M4P, 60646.08)
-};
-\legend{Ours (BN254/Grumpkin), Official \gnark{}}
-\end{axis}
-\end{tikzpicture}%
-}
-\caption{Suite~B log-scale comparison on \texttt{BN254} (\gnark{} \texttt{v0.16.5}, \texttt{arm64}): (a) R1CS and Plonk SCS constraint counts ($60.76\times$ SCS reduction for $M=1$, $47.49\times$ for $M=4$); (b) end-to-end cryptographic Prove latency ($37.99\times$ Groth16 and $91.67\times$ Plonk KZG speedup for $M=1$; $19.24\times$ Groth16 and $65.53\times$ Plonk KZG speedup for $M=4$).}
-\label{fig:r1cs_scs_prove}
-\end{figure}
-
-\subsection{Extended Groth16 Batch Scaling ($M=1,4,8,16$, Suite~A)}
-\label{sec:batch_scaling}
-
-Table~\ref{tab:groth16_batch} details Suite~A across $M \in \{1, 4, 8, 16\}$ signatures, and Figure~\ref{fig:batch_scaling} plots Groth16 Prove time and peak memory allocation. At $M=16$, official \gnark{} requires $233.49\,\mathrm{s}$ for Setup, $13.23\,\mathrm{s}$ for Prove, and $17.68\,\mathrm{GB}$ of memory, whereas our batch circuit finishes Setup in \textbf{4.33\,s} (\textbf{53.95$\times$} faster), Prove in \textbf{0.74\,s} (\textbf{17.89$\times$} faster), and consumes \textbf{1.25\,GB} (\textbf{14.1$\times$} less memory). Across all 16 Suite~A circuits (including fixed-base $451$ R1CS proving in $5.89\,\mathrm{ms}$ and verifying in $0.97\,\mathrm{ms}$), every proof passes \texttt{groth16.Verify}.
-
-\begin{table}[t]
-\centering
-\caption{Suite~A: Extended \texttt{BN254} Groth16 scaling for Single ($M=1$) and Batch ECDSA ($M=1, 4, 8, 16$) compared against official \gnark{} \texttt{std/signature/ecdsa} (\gnark{} \texttt{v0.16.5}, \texttt{arm64}).}
-\label{tab:groth16_batch}
-\scriptsize
-\begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}lrrrrrrrr@{}}
-\toprule
-Circuit (Suite~A, Groth16) & BN254 R1CS & Comp.\ (ms) & Setup (ms) & \textbf{Prove (ms)} & Ver.\ (ms) & Proof (B) & Mem (MB) & Prove Gain \\
-\midrule
-\texttt{fixed\_mixed\_pi37\_nz} & 451 & 0.82 & 35.46 & 5.89 & 0.97 & 164 & 5.5 & --- \\
-\texttt{fixed\_mixed\_pi37\_full} & 455 & 0.82 & 41.08 & 6.15 & 0.94 & 164 & 5.4 & --- \\
-\texttt{varbase\_opt\_core} & 1,519 & 3.19 & 125.22 & 20.51 & 1.98 & 196 & 12.0 & --- \\
-\texttt{varbase\_opt\_pub256} & 1,948 & 5.48 & 138.21 & 20.01 & 2.01 & 196 & 17.1 & --- \\
-\texttt{varbase\_zero\_comm\_elm} & 2,052 & 6.16 & 122.97 & 14.56 & 0.96 & 164 & 18.6 & --- \\
-\texttt{ecdsa\_opt\_6d\_core} & 2,852 & 10.98 & 295.28 & \textbf{30.84} & 1.92 & 196 & 34.3 & \textbf{34.92$\times$} \\
-\texttt{ecdsa\_opt\_6d\_pub256} & 4,101 & 14.44 & \textbf{459.74} & \textbf{44.24} & 1.91 & 196 & \textbf{41.9} & \textbf{24.34$\times$} \\
-\midrule
-\texttt{batch\_ecdsa\_opt\_M1} & 7,566 & 21.44 & 605.64 & 85.02 & 2.50 & 228 & 70.8 & $12.66\times$ \\
-\texttt{official\_gnark\_M1} & 183,544 & 394.93 & 18,210.16 & 1,076.72 & 1.96 & 196 & 1,521.1 & $1.00\times$ \\
-\texttt{batch\_ecdsa\_opt\_M4} & 17,894 & 64.35 & 1,482.37 & 172.34 & 2.63 & 260 & 227.0 & $15.22\times$ \\
-\texttt{official\_gnark\_M4} & 657,845 & 1,501.59 & 61,376.94 & 2,622.18 & 1.86 & 196 & 5,207.0 & $1.00\times$ \\
-\texttt{batch\_ecdsa\_opt\_M8} & 32,004 & 112.00 & 2,582.57 & 301.98 & 3.17 & 324 & 499.5 & $15.91\times$ \\
-\texttt{official\_gnark\_M8} & 1,250,006 & 2,617.04 & 108,079.74 & 4,805.77 & 1.93 & 196 & 9,475.5 & $1.00\times$ \\
-\texttt{batch\_ecdsa\_opt\_M16} & 60,224 & 206.53 & \textbf{4,327.71} & \textbf{739.62} & 4.21 & 452 & \textbf{1,250.9} & \textbf{17.89$\times$} \\
-\texttt{official\_gnark\_M16} & 2,434,328 & 5,231.23 & 233,491.84 & 13,229.57 & 2.29 & 196 & 17,681.5 & $1.00\times$ \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}
-\begin{axis}[
-  name=bx1,
-  width=0.47\textwidth,
-  height=5.2cm,
-  xlabel={Batch Size $M$ (Signatures)},
-  ylabel={Groth16 Prove Time (s)},
-  title={\textbf{(a) Batch ECDSA Prove Time (s)}},
-  title style={font=\footnotesize},
-  label style={font=\footnotesize},
-  tick label style={font=\scriptsize},
-  xtick={1,4,8,16},
-  xmin=0, xmax=17,
-  ymin=0, ymax=14.5,
-  ymajorgrids=true,
-  xmajorgrids=true,
-  grid style={dashed, gray!35},
-  legend style={at={(0.04,0.96)}, anchor=north west, font=\scriptsize, fill=white, draw=black!25}
-]
-\addplot[color=baseRed, mark=square*, thick, mark size=2.3pt] coordinates {
-  (1, 1.077) (4, 2.622) (8, 4.806) (16, 13.230)
-};
-\addplot[color=oursBlue, mark=*, thick, mark size=2.5pt] coordinates {
-  (1, 0.085) (4, 0.172) (8, 0.302) (16, 0.740)
-};
-\legend{Official \gnark{} ($M=16$: 13.23\,s), Ours Batch ($M=16$: 0.74\,s)}
-\end{axis}
-
-\begin{axis}[
-  name=bx2,
-  at={($(bx1.east)+(1.4cm,0)$)},
-  anchor=west,
-  width=0.47\textwidth,
-  height=5.2cm,
-  ymode=log,
-  xlabel={Batch Size $M$ (Signatures)},
-  ylabel={Peak Memory Allocation (MB, log)},
-  title={\textbf{(b) Batch ECDSA Peak Memory (MB)}},
-  title style={font=\footnotesize},
-  label style={font=\footnotesize},
-  tick label style={font=\scriptsize},
-  xtick={1,4,8,16},
-  xmin=0, xmax=17,
-  ymin=40, ymax=30000,
-  ymajorgrids=true,
-  xmajorgrids=true,
-  grid style={dashed, gray!35},
-  legend style={at={(0.04,0.96)}, anchor=north west, font=\scriptsize, fill=white, draw=black!25}
-]
-\addplot[color=baseOrange, mark=triangle*, thick, mark size=2.6pt] coordinates {
-  (1, 1521.1) (4, 5207.0) (8, 9475.5) (16, 17681.5)
-};
-\addplot[color=oursTeal, mark=diamond*, thick, mark size=2.6pt] coordinates {
-  (1, 70.8) (4, 227.0) (8, 499.5) (16, 1250.9)
-};
-\legend{Official \gnark{} ($M=16$: 17.68\,GB), Ours Batch ($M=16$: 1.25\,GB)}
-\end{axis}
-\end{tikzpicture}%
-}
-\caption{Suite~A Batch ECDSA scaling for $M \in \{1, 4, 8, 16\}$ on \texttt{BN254} Groth16: (a) Prove latency shrinks from $13.23\,\mathrm{s}$ to $0.74\,\mathrm{s}$ ($17.89\times$ speedup at $M=16$); (b) peak memory allocation drops by $14.1\times$ ($17.68\,\mathrm{GB} \to 1.25\,\mathrm{GB}$).}
-\label{fig:batch_scaling}
-\end{figure}
-
-\section{Soundness Analysis and 25/25 Negative Adversarial Matrix}
-\label{sec:soundness}
-
-Soundness of our entire circuit family rests on four layered algebraic invariants:
+We highlight three explicit boundaries of our results:
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \emph{Zero-Free Curve Geometry (Lemma~\ref{lem:zerofree}):} Non-existence of $x=0$ and $y=0$ points on \secp{}, \secq{}, and Grumpkin precludes $2$-torsion doubling failures in 6-R1CS ELM and 4-R1CS guarded chord gadgets.
-  \item \emph{Collision-Free Norm Dominance (Proposition~\ref{prop:norm_dominance}):} Machine-checked in Lean~4, ensuring \texttt{loNormR = 0.06449 < 1} and $\max \Norm(\delta_{49}) = 9 < 37$ eliminate all internal chord collisions across the 51-leaf fixed-base tower.
-  \item \emph{Invertible Denominators and Non-Degeneracy:} Explicit non-zero checks (\texttt{normFm != 0}, \texttt{normA != 0}, $s \neq 0$, $r \neq 0$) prevent division-by-zero witness forgery in divisor evaluation and ECDSA verification.
-  \item \emph{Transcript Binding:} Fiat--Shamir challenges~\cite{fiat1986prove} are bound to all witness polynomials and accumulators via \gnark{}'s \texttt{Committer} (in Groth16/Plonk) or MiMC-7 transcripts (in Nova IVC).
+  \item \emph{Template-Restricted Fixed-Base Bound:} Theorem~\ref{thm:pigeonhole} ($444$ R1CS) applies strictly to quadratic-factored $\mu_6$-orbit R1CS towers with affine chord merges; lookup arguments or custom Plonk gates operate in a different cost model.
+  \item \emph{Single-Signature vs.\ Batch BN254 Trade-Off:} Because the BN254 Decider incurs a fixed $600{,}738$-R1CS cost, direct non-native emulation ($183{,}544$ R1CS in \gnark{}) remains preferable for $K \le 3$ signatures on BN254, whereas the \secp{} $\leftrightarrow$ \secq{} Nova IVC pipeline dominates for $K \ge 4$ signatures.
+  \item \emph{Formalization Boundary:} Our Lean~4 proofs establish exact algebraic soundness of the tower norm bounds, Karatsuba divisor equations, ELM-6 formulas, and Relaxed-R1CS folding algebra; Go-to-R1CS witness extraction equivalence is checked empirically via automated positive and negative tests rather than formally verified at the Go compiler level.
 \end{enumerate}
 
-To empirically validate that no under-constrained witness exists in our Go implementations, we execute \textbf{25 targeted negative adversarial tests} spanning all three suites: \textbf{16/16} Groth16 \& dual-step IVC attacks (Suite~A), \textbf{4/4} Plonk KZG attacks (Suite~B), and \textbf{5/5} IVC-64 + Decider attacks (including forging the \textbf{37th signature} inside a 64-signature Nova chain). As recorded in Table~\ref{tab:soundness_matrix}, \textbf{100\% (25/25)} of adversarial witnesses and tampered proofs are cleanly rejected.
-
-\begin{table}[t]
-\centering
-\caption{Complete negative adversarial soundness matrix: \textbf{25/25} attacks rejected across Groth16 ($16/16$), Plonk KZG ($4/4$), and 64-signature Nova IVC + Decider ($5/5$).}
-\label{tab:soundness_matrix}
-\scriptsize
-\begin{adjustbox}{max width=\textwidth}
-\begin{tabular}{@{}cllc@{}}
-\toprule
-\# & Suite & Adversarial Perturbation / Forged Witness & Result \\
-\midrule
-1--2 & Groth16 / R1CS & Fixed-base off-orbit leaf ($[11]G$) \& forged target ($Q=[8]G$ for $d=7$) & \textbf{REJECTED (2/2)} \\
-3--4 & Groth16 / R1CS & Var-base manipulated divisor ($U_{0,3}[0][0]+1$) \& Zero-Committer ELM wrong $Q+G$ & \textbf{REJECTED (2/2)} \\
-5--8 & Groth16 / R1CS & Single ECDSA forged $s+1$, wrong message $z+1$, wrong $\mathrm{PK}+G$, divisor $U[0][0]+1$ & \textbf{REJECTED (4/4)} \\
-9--10 & Groth16 / BN254 & Batch ECDSA ($M=4$) 2nd sig $s+1$; real \texttt{groth16.Verify} tampered public \texttt{ZLo128+1} & \textbf{REJECTED (2/2)} \\
-11--13 & IVC $F_1$ ($\Fp$) & Tampered cross-term $T+G$, folding challenge $r_{\mathrm{packed}}+1$, relaxation $u_{\mathrm{next}}+1$ & \textbf{REJECTED (3/3)} \\
-14--16 & IVC $F_2$ ($\Fn$) & Tampered cross-term $T'+G_q$, forged ECDSA scalar $s+1$, off-curve $E_1.Y+1$ & \textbf{REJECTED (3/3)} \\
-\midrule
-17--20 & Plonk KZG & Forged ECDSA $s+1$, manipulated divisor $U[0][0]+1$, tampered \texttt{plonk.Verify} $z+1$, forged 451-leaf & \textbf{REJECTED (4/4)} \\
-\midrule
-21--22 & IVC-64 Chain & Forged 37th sig ($s_{37}+1$) \& wrong 37th msg ($z_{37}+1$): steps 1..36 fold, \textbf{step 37 fails} & \textbf{REJECTED (2/2)} \\
-23 & IVC-64 $F_1$ & Direct submission of 37th forged signature to native \secp{} $F_1$ solver & \textbf{REJECTED (1/1)} \\
-24--25 & BN254 Decider & Tampered error accumulator \texttt{EAccN[0]+1} in Groth16 Decider \& Plonk KZG Decider & \textbf{REJECTED (2/2)} \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\end{table}
-
-\section{Related Work}
-\label{sec:related}
-
-\textbf{Non-Native SNARK Arithmetic.} Standard zk-SNARK frameworks such as \texttt{xJsnark}~\cite{kosba2018xjsnark}, \texttt{CirC}~\cite{ozdemir2022circ}, and \gnark{}'s \texttt{std/math/emulated}~\cite{botrel2023gnark} simulate foreign prime fields via CRT or multi-limb range-checked representations. While broadly applicable, emulating 256-bit \secp{} ECDSA on BN254 costs $183{,}544$ R1CS ($687{,}271$ SCS) per signature, motivating native-field techniques and curve-cycle folding.
-
-\textbf{Endomorphisms and Principal Divisors.} Gallant, Lambert, and Vanstone~\cite{gallant2001glv} introduced $\Zomega$ endomorphism decomposition for $j=0$ curves. Eagen~\cite{eagen2022divisors} pioneered elliptic-curve inner-product verification via principal divisors and Weil reciprocity, demonstrating dramatic reductions over traditional double-and-add loops. Our work advances both threads by deriving the unconditional $444$-R1CS fixed-base lower bound, introducing the splitting-prime mixed tower $\pi_{37}^{47}\cdot 5^3+\mu_6$ ($451$ R1CS), and compressing divisor logarithmic-derivative windows from $10$ to $6$ R1CS via Karatsuba and shared $(x_0^3+b)$ factoring.
-
-\textbf{Recursive Folding and Curve Cycles.} Halo~\cite{bowe2019halo} popularized cycles of prime-order curves without trusted setup, followed by Nova~\cite{kothapalli2022nova} and HyperNova~\cite{kothapalli2023hypernova} using Relaxed R1CS and customizable constraint systems. Silverman and Stange~\cite{silverman2011amicable} formalized amicable pairs; Grumpkin~\cite{aztec2020grumpkin} pairs with BN254, while \secq{} pairs directly with \secp{}. Spartan~\cite{setty2020spartan} and Bulletproofs~\cite{bunz2018bulletproofs} provide transparent backends for native-field circuits. We demonstrate the first complete end-to-end $\secp{} \leftrightarrow \secq{}$ Nova IVC implementation for $K=64$ authentic ECDSA signatures coupled with an explicit $O(1)$ BN254 Groth16 and Plonk KZG Decider in \gnark{} \texttt{v0.16.5}.
-
-\textbf{Formal Verification of ZK Primitives.} Mechanized verification in Lean~4~\cite{moura2021lean4} has gained rapid traction for verifying finite-field and circuit-compiler invariants. Unlike heavy Mathlib-dependent stacks, our 25-theorem \texttt{Lean~4.36.0} artifact compiles standalone in $\approx 2\,\mathrm{seconds}$ with zero \texttt{sorry} and zero custom axioms, certifying fixed-base collision-freedom, the $444$-R1CS lower bound, Karatsuba divisor equivalence, and arbitrary-$K$ Nova folding soundness.
-
-\section{Discussion, Limitations, and Conclusion}
-\label{sec:conclusion}
-
-\textbf{Limitations and Engineering Trade-Offs.} First, because \secp{} is non-pairing-friendly, verifying our native $451$--$3{,}888$-R1CS circuits directly on-chain (e.g., Ethereum's BN254 precompile) requires either our $\secp{} \leftrightarrow \secq{}$ Nova IVC + $O(1)$ BN254 Decider pipeline (which amortizes the $600{,}738$-R1CS Decider across $K \ge 16$ signatures, achieving $84.5\,\mathrm{ms/sig}$ at $K=64$) or deploying on a transparent native-field verifier (IPA/Spartan). Second, Groth16 requires a circuit-specific trusted setup, whereas Plonk KZG uses a universal SRS (cached in \texttt{unsafekzg} during benchmarking) at the cost of larger proofs ($584\,\mathrm{B}$ vs.\ $196\,\mathrm{B}$) and higher proving time ($219\,\mathrm{ms}$ vs.\ $35\,\mathrm{ms}$ for single ECDSA), though still $91.67\times$ faster than official \gnark{} Plonk. Third, our Lean~4 formalization proves the exact algebraic theorems and constraint budgets underlying the Go circuits, rather than mechanically extracting the \gnark{} Go AST itself---an exciting avenue for future work alongside HyperNova CCS folding and lookup-assisted Plonk gates for $\mu_6$ orbits.
-
-\textbf{Conclusion.} By uniting Eisenstein number theory, Karatsuba principal-divisor compression, compiler-level R1CS fusion in \gnark{} \texttt{v0.16.5}, zero-non-native $\secp{} \leftrightarrow \secq{}$ Nova IVC with an $O(1)$ BN254 Decider, and standalone \texttt{Lean~4.36.0} formal proofs, we push native \secp{} zk-SNARK arithmetic to within $1.58\%$ of the information-theoretic fixed-base lower bound ($451$ vs.\ $444$ R1CS), break the $<2{,}000$ Zero-Committer and $<4{,}000$ public ECDSA barriers, achieve up to $91.67\times$ faster Plonk KZG proving ($103.26\times$ less memory) and $37.99\times$ faster Groth16 proving, and compress $64$ authentic \secp{} ECDSA signatures into a $196\,\mathrm{B}$ / $2.00\,\mathrm{ms}$-verified proof in $5.41\,\mathrm{s}$.
-
-\section*{Artifact Availability}
-Our complete, self-contained open-source artifact (MIT License) is provided alongside this paper in \texttt{artifact/} (see Appendix~\ref{app:artifact} for layout and reproduction commands), comprising \texttt{artifact/gnark/} (standalone Go/\gnark{} \texttt{v0.16.5} circuits, Plonk KZG + Groth16 + $K=16/64$ Nova IVC + Decider benchmarks, and negative soundness suite) and \texttt{artifact/lean4/} (Mathlib-free \texttt{Lean~4.36.0} formalization of all 25 audited theorems).
+Within these clearly delineated boundaries, mixing splitting Eisenstein prime $\pi_{37}$ with inert $5$ and compressing principal-divisor logarithmic derivatives via 3-multiplication Karatsuba yields compact, verified native \secp{} circuits and practical $O(1)$-Decider batch ECDSA verification on BN254. All code, tests, and Lean~4 proofs are publicly available under the MIT License at \url{https://github.com/enessubass/secp256k1-zk-gnark-ivc}.
 
 \bibliographystyle{plain}
 \bibliography{references}
-
-\appendix
-\section{Artifact Architecture and Reproducibility Protocol}
-\label{app:artifact}
-\noindent\textbf{Public Repository:} \url{https://github.com/enessubass/secp256k1-zk-gnark-ivc}.\medskip
-
-
-To enable single-command independent verification by artifact evaluation committees and reviewers, our standalone release under \texttt{artifact/} removes all external path dependencies and bundles pinned toolchain versions (\texttt{go.mod} pinning \texttt{consensys/gnark v0.16.5} and \texttt{lean-toolchain} pinning \texttt{leanprover/lean4:v4.36.0}).
-
-\subsection{Directory Layout}
-\begin{itemize}[leftmargin=*,nosep]
-  \item \texttt{artifact/gnark/r1cs\_primitives.go}: Zero-free curve constants for \secp{}, \secq{}, and Grumpkin; \texttt{BlueprintGenericR1C} single-row \texttt{r1cEnforcer.mulEq}; \texttt{normalizeR1CLE} constant-wire sanitizer; 6-R1CS guarded ELM ($2A+S$); MiMC-7 transcript hash.
-  \item \texttt{artifact/gnark/fixed\_base\_circuits.go}: Mixed-Eisenstein $\pi_{37}^{47}\cdot 5^3 + \mu_6$ fixed-base circuits ($451$ non-zero / $455$ full R1CS; $1{,}199$ / $1{,}207$ SCS) and baseline pure Radix-5 ($452/456$ R1CS).
-  \item \texttt{artifact/gnark/varbase\_ecdsa\_circuits.go}: 3-multiplication Karatsuba + shared $(x_0^3+b)$ principal-divisor circuits (\texttt{SuperWindowedDivisorVarBase}, $L_W=6$, $1{,}519$/$1{,}877$ R1CS), Zero-Committer ELM ($1{,}981$ R1CS), 6D Minkowski--Eisenstein ECDSA ($2{,}852$/$3{,}888$ R1CS), and amortized Batch ECDSA ($M=1,4,8,16$).
-  \item \texttt{artifact/gnark/ivc\_folding\_64\_cycle.go}: Dual-curve $\secp{} \leftrightarrow \secq{}$ Nova IVC circuits ($F_1$: $7{,}776$ R1CS / $18{,}785$ SCS; $F_2$: $3{,}828$ R1CS / $7{,}621$ SCS), concrete 4-row $\Fn$ and 6-row $\Fp$ cross-term engines, and the $O(1)$ \texttt{NovaIVCDeciderCircuit} ($600{,}738$ R1CS / $2{,}090{,}555$ SCS).
-  \item \texttt{artifact/gnark/yol1\_benchmark\_test.go}: End-to-end test harness running native \secp{} R1CS/SCS counts, BN254 Groth16 vs.\ Plonk KZG wall-clock benchmarks, $K=16$ and $K=64$ Nova IVC + Decider runs, and negative adversarial soundness checks.
-  \item \texttt{artifact/lean4/Lean4Yol1/}: Mathlib-free Lean~4.36.0 formalization (\texttt{MixedEisensteinTower.lean}, \texttt{KaratsubaDivisorELM.lean}, \texttt{NovaRelaxedR1CS.lean}, \texttt{AxiomAudit.lean}).
-\end{itemize}
-
-\subsection{Exact Build and Verification Commands}
-\begin{lstlisting}[caption={Reproducing both the Go/\gnark{} suite and the Mathlib-free Lean~4.36.0 formal verification artifact.}]
-# 1. Compile and verify all Go/gnark circuits, Plonk+Groth16 benchmarks & IVC-64
-cd artifact/gnark
-go build ./...
-go test -v -timeout 30m ./...
-
-# 2. Machine-check all 25 theorems and audit #print axioms in Lean 4.36.0 (~2 s)
-cd ../lean4
-lake build
-\end{lstlisting}
-Running \texttt{lake build} checks all 25 theorems in under $3$ seconds and prints the axiom dependency list for every theorem via \texttt{AxiomAudit.lean}, confirming \texttt{0 sorry} and \texttt{0} custom axioms directly from the Lean kernel.
 
 \end{document}

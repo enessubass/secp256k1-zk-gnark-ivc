@@ -1,5 +1,5 @@
 /-
-  Lean4Yol1/NovaRelaxedR1CS.lean
+  Secp256k1Zk/NovaRelaxedR1CS.lean
 
   Zero-sorry machine-checked formalization of Theorem (c):
     Relaxed R1CS Nova Folding Homomorphism Theorem (General Dimension m x n),
@@ -17,7 +17,7 @@
       5. Arbitrary K-step IVC Folding Chain Induction Theorem (specializing to K = 16 and K = 64).
 -/
 
-namespace Lean4Yol1
+namespace Secp256k1Zk
 
 /-- Dot product over `Fin n → Int`, defined recursively on `n` for clean, Mathlib-free induction. -/
 def dot : {n : Nat} → (Fin n → Int) → (Fin n → Int) → Int
@@ -201,4 +201,4 @@ theorem nova_k_step_ivc_chain_soundness {m n : Nat}
       fun s hs => hall s (by simp [hs])
     exact ih (novaStep A B C init hd.1 hd.2) hnext htl
 
-end Lean4Yol1
+end Secp256k1Zk

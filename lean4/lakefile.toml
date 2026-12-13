@@ -1,6 +1,6 @@
-name = "lean4_yol1"
+name = "secp256k1_zk"
 version = "0.1.0"
-defaultTargets = ["Lean4Yol1"]
+defaultTargets = ["Secp256k1Zk"]
 
 [[lean_lib]]
-name = "Lean4Yol1"
+name = "Secp256k1Zk"

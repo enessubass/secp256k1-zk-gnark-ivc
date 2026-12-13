@@ -1,4 +1,4 @@
-package yol1_zk_plonk_lean4_ivc64
+package secp256k1zk
 
 import (
 	"math/big"

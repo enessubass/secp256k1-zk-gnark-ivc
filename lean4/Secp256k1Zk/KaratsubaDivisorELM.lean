@@ -1,5 +1,5 @@
 /-
-  Lean4Yol1/KaratsubaDivisorELM.lean
+  Secp256k1Zk/KaratsubaDivisorELM.lean
 
   Zero-sorry machine-checked formalization of Theorem (b):
     3-Multiplication Karatsuba + Shared (x0^3 + b) Factoring
@@ -16,7 +16,7 @@
       5. Exact R1CS savings audit across the 6 super-windows (1,519-R1CS core).
 -/
 
-namespace Lean4Yol1
+namespace Secp256k1Zk
 
 /-! ### 1. 3-Multiplication Karatsuba + Shared (x0^3 + b) Principal-Divisor Equivalence -/
 
@@ -228,4 +228,4 @@ theorem karatsuba_elm_r1cs_savings_audit :
     2899 - (8 * 4 + 15) = 2852 := by
   decide
 
-end Lean4Yol1
+end Secp256k1Zk
