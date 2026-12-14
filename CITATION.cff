@@ -7,7 +7,8 @@ authors:
     given-names: "Enes"
     alias: "enessubass"
 repository-code: "https://github.com/enessubass/secp256k1-zk-gnark-ivc"
-url: "https://github.com/enessubass/secp256k1-zk-gnark-ivc"
+url: "https://doi.org/10.5281/zenodo.25203344"
+doi: "10.5281/zenodo.25203344"
 license: MIT
 version: "1.1.0"
 date-released: "2026-12-14"

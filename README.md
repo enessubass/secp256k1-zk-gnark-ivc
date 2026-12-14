@@ -1,8 +1,8 @@
 # Arithmetic Circuits for `secp256k1`: Mixed-Eisenstein Towers, Karatsuba Divisor Compression, Nova IVC, and Lean 4 Formalization
 
-[![CI](https://github.com/enessubass/secp256k1-zk-gnark-ivc/actions/workflows/ci.yml/badge.svg)](https://github.com/enessubass/secp256k1-zk-gnark-ivc/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Go](https://img.shields.io/badge/Go-1.27-00ADD8.svg) ![Lean 4](https://img.shields.io/badge/Lean-4.36.0%20(0%20sorry)-purple.svg) ![gnark](https://img.shields.io/badge/gnark-v0.16.5-green.svg)
+[![CI](https://github.com/enessubass/secp256k1-zk-gnark-ivc/actions/workflows/ci.yml/badge.svg)](https://github.com/enessubass/secp256k1-zk-gnark-ivc/actions/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25203344.svg)](https://doi.org/10.5281/zenodo.25203344) ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Go](https://img.shields.io/badge/Go-1.27-00ADD8.svg) ![Lean 4](https://img.shields.io/badge/Lean-4.36.0%20(0%20sorry)-purple.svg) ![gnark](https://img.shields.io/badge/gnark-v0.16.5-green.svg)
 
-**Author:** [Enes Subas](https://github.com/enessubass) · **Paper:** [`paper.pdf`](paper/paper.pdf) / [`paper.tex`](paper/paper.tex) · **License:** [MIT](LICENSE)
+**Author:** [Enes Subas](https://github.com/enessubass) · **DOI:** [`10.5281/zenodo.25203344`](https://doi.org/10.5281/zenodo.25203344) · **Paper:** [`paper.pdf`](paper/paper.pdf) / [`paper.tex`](paper/paper.tex) · **License:** [MIT](LICENSE)
 
 Standalone Go (`consensys/gnark v0.16.5`) implementation and Mathlib-free `Lean 4.36.0` formalization of native-field `secp256k1` arithmetic circuits, `secp256k1 <-> secq256k1` Nova IVC batch ECDSA verification with an `O(1)` BN254 Decider, and negative soundness checks.
 
@@ -109,7 +109,8 @@ go test -v -timeout 30m -run TestFullPlonkGroth16AndIVC64Suite ./...
   author       = {Enes Subas},
   title        = {Mixed-Eisenstein Fixed-Base Towers and Karatsuba Principal-Divisor Compression for Native {secp256k1} Arithmetic Circuits},
   year         = {2026},
-  howpublished = {GitHub Repository},
-  url          = {https://github.com/enessubass/secp256k1-zk-gnark-ivc}
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.25203344},
+  url          = {https://doi.org/10.5281/zenodo.25203344}
 }
 ```
